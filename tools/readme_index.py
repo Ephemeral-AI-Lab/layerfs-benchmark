@@ -1,9 +1,13 @@
 """Builds the benchmark indexes from the published reports.
 
-Each benchmark is a top-level folder whose README.md starts with
+Benchmarks live in batch folders, `batch-<n>/<benchmark>/`: any top-level
+folder with a README.md except the ones in `NOT_SETS`. A batch's README.md
+starts with `# batch-<n> — <name>` and one line saying what it covers, and may
+name its spec as `Spec: [#<issue>](<url>)`. Each benchmark's README.md starts
+with
 
-    # <name> — <what it checks>
-    > group: <workspace|storage|file-calls> · measures: <value>, <value>
+    # <name> — <what it measures>
+    > group: <workspace|storage|file-calls> · measures: <speed|storage>
 
 Reports are `result/<date>/<benchmark>/<full-layerfs-sha>/report.md`, or
 `…/<full-layerfs-sha>/<campaign>/report.md` when one build has several
@@ -11,7 +15,8 @@ campaigns; a report's outcome is its first bold sentence. This script rewrites t
 generated blocks only:
 
 - root README.md, between `<!-- index:begin -->` and `<!-- index:end -->`:
-  one table per group, each benchmark with its latest run;
+  the table of contents, then one table per batch, each benchmark with
+  its latest run;
 - each benchmark README.md, between `<!-- runs:begin -->` and
   `<!-- runs:end -->`: every run, newest first.
 
@@ -30,13 +35,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-GROUPS = {
-    "workspace": ("Workspace", "A mounted Workspace: correctness, file operations, Mount, Exec and Commit."),
-    "storage": ("Storage", "Store bytes: deduplication, compression, history shape and reclamation."),
-    "file-calls": ("File calls", "Store calls with no Sandbox or mount: file, commit and branch."),
-}
-MEASURES = ("correctness", "speed", "storage", "recovery")
-SKIP = {"shared", "result", "tools", "image"}
+GROUPS = ("workspace", "storage", "file-calls")
+SET_TITLE = re.compile(r"^# (\S+) — (.+)$")
+SPEC = re.compile(r"Spec: (\[#\d+\]\([^)]+\))")
+NOT_SETS = {"shared", "result", "tools", "image"}
+MEASURES = ("speed", "storage")
 HEADER = re.compile(r"^> group: (\S+) · measures: (.+)$")
 TITLE = re.compile(r"^# (\S+) — (.+)$")
 BOLD = re.compile(r"\*\*(.+?)\*\*", re.S)
@@ -48,12 +51,10 @@ class IndexProblem(Exception):
 
 
 def benchmarks(root):
-    """`{name: {group, measures, checks}}` from each benchmark README."""
+    """`{name: {batch, group, measures, checks}}` from each benchmark README."""
     found = {}
-    for readme in sorted(root.glob("*/README.md")):
+    for readme in sorted(r for s in set_folders(root) for r in s.glob("*/README.md")):
         name = readme.parent.name
-        if name in SKIP or name.startswith("."):
-            continue
         lines = readme.read_text().splitlines()
         title = TITLE.match(lines[0]) if lines else None
         header = next((HEADER.match(line) for line in lines[1:4] if HEADER.match(line)), None)
@@ -62,10 +63,13 @@ def benchmarks(root):
         group, measures = header.group(1), [m.strip() for m in header.group(2).split(",")]
         if group not in GROUPS:
             raise IndexProblem(f"{readme}: group {group!r} is not one of {', '.join(GROUPS)}")
+        if name in found:
+            raise IndexProblem(f"{readme}: {name} is also in {found[name]['readme']}; benchmark names are unique")
         unknown = [m for m in measures if m not in MEASURES]
         if unknown or not measures:
             raise IndexProblem(f"{readme}: measures {unknown or measures} not in {', '.join(MEASURES)}")
-        found[name] = {"group": group, "measures": measures, "checks": title.group(2), "readme": readme}
+        batch = readme.parent.parent.name
+        found[name] = {"batch": batch, "group": group, "path": f"{batch}/{name}", "measures": measures, "checks": title.group(2), "readme": readme}
     return found
 
 
@@ -132,19 +136,53 @@ def latest(items):
     return current[0] if current else None
 
 
-def root_block(found, all_runs):
-    out = []
-    for group, (title, about) in GROUPS.items():
-        names = [n for n, b in found.items() if b["group"] == group]
+def set_folders(root):
+    """Top-level folders holding benchmarks: each has a README.md; batch-2 before batch-10."""
+    return sorted(
+        (d for d in root.iterdir()
+         if d.is_dir() and not d.name.startswith(".") and d.name not in NOT_SETS and (d / "README.md").is_file()),
+        key=lambda d: [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", d.name)],
+    )
+
+
+def batches(root):
+    """`[{folder, name, about, spec}]` from each batch folder's README, in folder order."""
+    found = []
+    for folder in set_folders(root):
+        readme = folder / "README.md"
+        text = readme.read_text()
+        lines = [line for line in text.splitlines() if line.strip()]
+        title = SET_TITLE.match(lines[0]) if lines else None
+        if not title or title.group(1) != folder.name or len(lines) < 2:
+            raise IndexProblem(f"{readme}: needs '# {folder.name} — <name>' then one line saying what it covers")
+        spec = SPEC.search(text)
+        found.append({"folder": folder.name, "name": title.group(2), "about": lines[1], "spec": spec.group(1) if spec else "—"})
+    return found
+
+
+def anchor(heading):
+    """GitHub's anchor for a `## heading`: lower case, punctuation dropped, spaces to hyphens."""
+    return re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+
+
+def root_block(found, all_runs, batch_list):
+    toc = ["| Batch | Name | What it covers | Spec | Suites |", "| --- | --- | --- | --- | --- |"]
+    tables = []
+    for batch in batch_list:
+        folder, heading = batch["folder"], f"{batch['folder']} — {batch['name']}"
+        names = [n for n, b in found.items() if b["batch"] == folder]
+        suites = ", ".join(f"[{n}]({found[n]['path']}/)" for n in names) or "—"
+        toc.append(f"| [{folder}](#{anchor(heading)}) | {batch['name']} | {batch['about']} | {batch['spec']} | {suites} |")
         if not names:
             continue
-        out += [f"## {title}", "", about, "", "| Benchmark | Measures | What it checks | Latest run |", "| --- | --- | --- | --- |"]
+        tables += [f"## {heading}", "", f"[{folder}/]({folder}/) · spec {batch['spec']}", "",
+                   "| Benchmark | Group | Measures | What it measures | Latest run |", "| --- | --- | --- | --- | --- |"]
         for name in names:
             b, last = found[name], latest(all_runs.get(name, []))
             run = f"{last['date']} · {commit(last, 8)} · {last['outcome']} · [report]({last['path']})" if last else "none yet"
-            out.append(f"| [{name}]({name}/) | {', '.join(b['measures'])} | {b['checks']} | {run} |")
-        out.append("")
-    return "\n".join(out).rstrip("\n")
+            tables.append(f"| [{name}]({b['path']}/) | {b['group']} | {', '.join(b['measures'])} | {b['checks']} | {run} |")
+        tables.append("")
+    return "\n".join(["## Contents", "", *toc, "", *tables]).rstrip("\n")
 
 
 def runs_block(items):
@@ -152,7 +190,7 @@ def runs_block(items):
         return "No published runs yet."
     out = ["| Date | LayerFS commit | Outcome | Report |", "| --- | --- | --- | --- |"]
     for r in items:
-        out.append(f"| {r['date']} | {commit(r, 10)} | {r['outcome']} | [report](../{r['path']}) |")
+        out.append(f"| {r['date']} | {commit(r, 10)} | {r['outcome']} | [report](../../{r['path']}) |")
     return "\n".join(out)
 
 
@@ -177,7 +215,7 @@ def main(argv=None):
         orphans = sorted(set(all_runs) - set(found))
         if orphans:
             raise IndexProblem(f"reports for benchmarks with no README header: {', '.join(orphans)}")
-        targets = [(args.root / "README.md", replace(args.root / "README.md", "index", root_block(found, all_runs)))]
+        targets = [(args.root / "README.md", replace(args.root / "README.md", "index", root_block(found, all_runs, batches(args.root))))]
         targets += [(b["readme"], replace(b["readme"], "runs", runs_block(all_runs.get(n, [])))) for n, b in found.items()]
     except IndexProblem as error:
         print(f"readme_index: {error}", file=sys.stderr)
