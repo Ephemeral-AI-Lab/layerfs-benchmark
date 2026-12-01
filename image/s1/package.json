@@ -1,0 +1,11 @@
+{
+  "name": "layerfs-bench-s1",
+  "private": true,
+  "description": "S1 in batch 4 (#27): one pinned node_modules installed into many projects",
+  "dependencies": {
+    "next": "15.1.6",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "typescript": "5.7.3"
+  }
+}

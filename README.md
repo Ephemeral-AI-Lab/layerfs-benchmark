@@ -10,31 +10,13 @@ Each benchmark belongs to one **group** and lists what it **measures**:
 and restores intact). Speed timings are diagnostic unless a report says
 otherwise. A benchmark's README has its setup and every past run.
 
+**The filesystem benchmarks are being rebuilt from scratch for LayerFS 2.0**
+([#29](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/29)). The
+earlier suites and their shared runner are archived in
+`.archive/filesystem-2026-12-02/`; their published reports stay in `result/`.
+Start a new suite from its batch issue, not from the archive.
+
 <!-- index:begin -->
-## Filesystem
-
-The LayerFS engine: Workspaces, file I/O, metadata and Commit.
-
-| Benchmark | Measures | What it checks | Latest run |
-| --- | --- | --- | --- |
-| [doctor-integration](doctor-integration/) | correctness | backend correctness qualification | 2026-11-08 · `89c4e528` · Outcome: PASS for Doctor integration on the current v2 target · [report](result/2026-11-08/doctor-integration/89c4e5282883af343116cd7a362902f369f8c5a1/report.md) |
-| [doctor-postgresql](doctor-postgresql/) | correctness | PostgreSQL Doctor backend qualification | 2026-11-08 · `c011512b` · PASS: 27 PostgreSQL Doctor backend tests passed against actual owned PostgreSQL 17.11 primary/physical-standby fixtures, including TLS, corruption, privileges and cancellation · [report](result/2026-11-08/doctor-postgresql/c011512bc129803215e33d0b7f93ac1becccc68a/report.md) |
-| [doctor-runtime](doctor-runtime/) | correctness | real Doctor runtime and S3 qualification | 2026-11-08 · `6b964078` · PASS — B6 Doctor expectations passed, including the integrated Linux worker and full/quick SQLite routes; an independent native NFS teardown failure remains preserved in issue #136 · [report](result/2026-11-08/doctor-runtime/6b9640783c4652b7ad662d9610ab8a89670a7d85/report.md) |
-| [fio](fio/) | speed | buffered sequential and random file I/O | 2026-11-06 · `76a32a9a` (pgr2-six) · Diagnostic terminal: INCOMPLETE. 36 registered rows; execution {'PASS': 36}. Final infrastructure cleanup: INCOMPLETE · [report](result/2026-11-06/fio/76a32a9a10e7b7b1379699ece52d45e233da5a50/pgr2-six/report.md) |
-| [fs-bench-cloudflare-computer](fs-bench-cloudflare-computer/) | speed | Cloudflare's fs-bench.sh on LayerFS | 2026-11-07 · `85a0865c` · 8 of 8 rows ran all twelve scenarios (8 PASS); final cleanup COMPLETE · [report](result/2026-11-07/fs-bench-cloudflare-computer/85a0865cde92f1d85a4e8bf402c597c935ff8db6/report.md) |
-| [fs-bench-pro](fs-bench-pro/) | speed, correctness | cold project export from each machine into a host folder | 2026-11-08 · `97fac452` · All 8 export samples QUALIFIED: every machine exported both fixtures into a host folder with exact content, from a cold Store, within budget · [report](result/2026-11-08/fs-bench-pro/97fac452bd4c1f834bdc2df005cf01caf8b415d0/report.md) |
-| [fs-bench-quick](fs-bench-quick/) | speed | CLI case times for eighteen small file workloads | 2026-11-06 · `76a32a9a` (pgr2-final) · Diagnostic terminal: INCOMPLETE. 162 registered rows; execution {'PASS': 162}. Final infrastructure cleanup: INCOMPLETE · [report](result/2026-11-06/fs-bench-quick/76a32a9a10e7b7b1379699ece52d45e233da5a50/pgr2-final/report.md) |
-| [fs-storage-dsh](fs-storage-dsh/) | storage | Store bytes for a real repository history replayed through Workspace Commits | 2026-11-06 · `7691ac20` · 4 of 4 rows PASS (applied, committed, measured and verified at state 157); net Store bytes D10 47,927,296 B SQLite / 53,272,576 B PostgreSQL, D03 61,014,016 B / 68,419,584 B, against a Git pack + idx of 41,805,317 / 48,166,223 B; final cleanup COMPLETE · [report](result/2026-11-06/fs-storage-dsh/7691ac20b0a8c8b741dd2b701e7aa77b63aaa8a3/report.md) |
-| [fs-storage-history](fs-storage-history/) | storage | Store bytes by history shape: long history, branches, forks and projects | 2026-11-06 · `7691ac20` · All 14 rows (7 cases × Docker × SQLite, PostgreSQL) PASS with every Branch head verified on final integration 7691ac20b0 (= 8b701f42f0 + #92 + #91 + #90, PRs pending owner merge); against the Phase 0 reference b4fa173e40, net Store bytes fell in every comparable row (SQLite −2.93 % … −17.93 %, PostgreSQL −18.03 % … −53.26 %), Σ new_metadata fell 19–41 % with payload unchanged, and PostgreSQL ÷ SQLite is now 1.07–1.10× in every case (Phase 0: 1.11–2.22×). Final cleanup COMPLETE · [report](result/2026-11-06/fs-storage-history/7691ac20b0a8c8b741dd2b701e7aa77b63aaa8a3/report.md) |
-| [fs-storage-micro](fs-storage-micro/) | storage | Store bytes for one LayerFS storage mechanism per case | 2026-11-06 · `7691ac20` · 16 of 16 fs-storage-micro rows PASS with verified final state; repeat M03/docker/postgresql/r2: page-granular Store bytes identical in this repeat, total +0 B, per-Commit new_stored ±15 B; repeat M03/docker/sqlite/r2: Store pages DIFFER, total +8,192 B, per-Commit new_stored ±14 B; final cleanup COMPLETE · [report](result/2026-11-06/fs-storage-micro/7691ac20b0a8c8b741dd2b701e7aa77b63aaa8a3/report.md) |
-| [fs-storage-quick](fs-storage-quick/) | storage | quick Store-bytes gate for LayerFS storage optimizations, SQLite and PostgreSQL | 2026-11-06 · `7691ac20` · 12 of 12 fs-storage-quick rows PASS with verified final state on final integration 7691ac20b0 (= 8b701f42f0 + #92 + #91 + #90, PRs pending owner merge); against the Phase 0 baseline b4fa173e40 every row is smaller or within noise on SQLite file+WAL, SQLite late and PostgreSQL schema bytes (Q1 SQLite 8,798,208 → 4,538,368 B, Q6 PostgreSQL 38,158,336 → 25,640,960 B), and against the Phase 2 baseline 02133596ae there are no regressions; cleanup COMPLETE · [report](result/2026-11-06/fs-storage-quick/7691ac20b0a8c8b741dd2b701e7aa77b63aaa8a3/report.md) |
-| [fsstress](fsstress/) | correctness | random concurrent filesystem operations | 2026-11-06 · `76a32a9a` (pgr2-six) · Diagnostic terminal: INCOMPLETE. 9 registered rows; execution {'PASS': 2, 'FAIL': 7}. Final infrastructure cleanup: INCOMPLETE · [report](result/2026-11-06/fsstress/76a32a9a10e7b7b1379699ece52d45e233da5a50/pgr2-six/report.md) |
-| [fsx](fsx/) | correctness | random file reads, writes and truncates checked by fsx itself | 2026-11-06 · `76a32a9a` (pgr2-six) · Diagnostic terminal: INCOMPLETE. 9 registered rows; execution {'PASS': 9}. Final infrastructure cleanup: INCOMPLETE · [report](result/2026-11-06/fsx/76a32a9a10e7b7b1379699ece52d45e233da5a50/pgr2-six/report.md) |
-| [mdtest](mdtest/) | speed | create, stat and remove 512 empty files or directories | 2026-11-06 · `76a32a9a` (pgr2-six) · Diagnostic terminal: INCOMPLETE. 18 registered rows; execution {'PASS': 4, 'NOT_RUN': 14}. Final infrastructure cleanup: INCOMPLETE · [report](result/2026-11-06/mdtest/76a32a9a10e7b7b1379699ece52d45e233da5a50/pgr2-six/report.md) |
-| [pjdfstest](pjdfstest/) | correctness | POSIX file semantics, unprivileged subset | 2026-11-06 · `76a32a9a` (pgr2-six) · Diagnostic terminal: INCOMPLETE. 36 registered rows; execution {'PASS': 36}. Final infrastructure cleanup: INCOMPLETE · [report](result/2026-11-06/pjdfstest/76a32a9a10e7b7b1379699ece52d45e233da5a50/pgr2-six/report.md) |
-| [sdk-branch-file](sdk-branch-file/) | correctness | saved branch/file API route conformance | 2026-11-08 · `91a59406` · PASS: all 101 CLI-only qualification operations and 588 separate product front-end outcomes passed on final source across native SQLite, native PostgreSQL and worker SQLite · [report](result/2026-11-08/sdk-branch-file/91a5940605576322255a722663a6b956acd0b1c5/report.md) |
-| [smallfile](smallfile/) | speed | two-worker small-file create, read, stat, rename and delete | 2026-11-06 · `76a32a9a` (pgr2-six) · Diagnostic terminal: INCOMPLETE. 45 registered rows; execution {'PASS': 45}. Final infrastructure cleanup: INCOMPLETE · [report](result/2026-11-06/smallfile/76a32a9a10e7b7b1379699ece52d45e233da5a50/pgr2-six/report.md) |
-
 ## Transfer
 
 Connect: moving Stores between a home and a bucket.
@@ -43,6 +25,17 @@ Connect: moving Stores between a home and a bucket.
 | --- | --- | --- | --- |
 | [backup-verify](backup-verify/) | correctness, recovery | backup and restore on MinIO and R2 under failures | 2026-11-06 · `7691ac20` · Outcome: PASS on MinIO, 51 of 51 checks: schema v2 Stores round-trip, and a schema v1 backup is refused at open until migrated · [report](result/2026-11-06/backup-verify/7691ac20b0a8c8b741dd2b701e7aa77b63aaa8a3/report.md) |
 | [store-transfer](store-transfer/) | correctness, recovery, speed | moving a SQLite Store between a home and a machine | 2026-11-08 · `ab4c1a47` · Outcome: PASS on every Store-transfer route, refusal, recovery path and the guide at layerfs `ab4c1a4712` (Ephemeral-AI-Lab/layerfs#617, merged into `layerfs_v2_0_0` as `716197c499` with the same tree), and every Apple Container pull now succeeds on its first attempt · [report](result/2026-11-08/store-transfer/ab4c1a4712ec0e4d032a2ac341638053a02e2c91/report.md) |
+
+## Qualification
+
+Doctor and API route checks against a real home.
+
+| Benchmark | Measures | What it checks | Latest run |
+| --- | --- | --- | --- |
+| [doctor-integration](doctor-integration/) | correctness | backend correctness qualification | 2026-11-08 · `89c4e528` · Outcome: PASS for Doctor integration on the current v2 target · [report](result/2026-11-08/doctor-integration/89c4e5282883af343116cd7a362902f369f8c5a1/report.md) |
+| [doctor-postgresql](doctor-postgresql/) | correctness | PostgreSQL Doctor backend qualification | 2026-11-08 · `c011512b` · PASS: 27 PostgreSQL Doctor backend tests passed against actual owned PostgreSQL 17.11 primary/physical-standby fixtures, including TLS, corruption, privileges and cancellation · [report](result/2026-11-08/doctor-postgresql/c011512bc129803215e33d0b7f93ac1becccc68a/report.md) |
+| [doctor-runtime](doctor-runtime/) | correctness | real Doctor runtime and S3 qualification | 2026-11-08 · `6b964078` · PASS — B6 Doctor expectations passed, including the integrated Linux worker and full/quick SQLite routes; an independent native NFS teardown failure remains preserved in issue #136 · [report](result/2026-11-08/doctor-runtime/6b9640783c4652b7ad662d9610ab8a89670a7d85/report.md) |
+| [sdk-branch-file](sdk-branch-file/) | correctness | saved branch/file API route conformance | 2026-11-08 · `91a59406` · PASS: all 101 CLI-only qualification operations and 588 separate product front-end outcomes passed on final source across native SQLite, native PostgreSQL and worker SQLite · [report](result/2026-11-08/sdk-branch-file/91a5940605576322255a722663a6b956acd0b1c5/report.md) |
 <!-- index:end -->
 
 ## Layout
@@ -50,9 +43,12 @@ Connect: moving Stores between a home and a bucket.
 | Path | What it is |
 | --- | --- |
 | `<benchmark>/` | one benchmark: README, harness, cases |
-| [shared/](shared/) | the runner the filesystem benchmarks share, and the index script |
+| [image/](image/) | the campaign's one Sandbox image, `layerfs-bench:v2`: build it from the remote (see its Dockerfile) |
+| [tools/](tools/) | the index script and repository checks |
 | [result/](result/README.md) | published reports, `result/<date>/<benchmark>/<full LayerFS commit>/report.md`, and the rules for them |
-| `.archive/` | retired suites and released data from before 2026-11-06; frozen |
+| `.archive/filesystem-2026-12-02/` | the filesystem suites and their shared runner before the 2.0 rebuild; frozen |
+| `.archive/` (other folders) | retired suites and released data from before 2026-11-06; frozen |
+| `fs-bench-pro/` | frozen and broken (owner, 2026-10-18); not indexed |
 
 The tables above are generated. After publishing a report, run
-`python3 shared/src/readme_index.py`; `--check` reports stale tables.
+`python3 tools/readme_index.py`; `--check` reports stale tables.

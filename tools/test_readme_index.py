@@ -7,8 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "shared/src"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
 import readme_index
 
 
@@ -21,7 +21,7 @@ class Index(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
         write(self.root / "README.md", "# repo\n\n<!-- index:begin -->\n<!-- index:end -->\n")
-        write(self.root / "aa/README.md", "# aa — reads files\n> group: filesystem · measures: speed, storage\n\n## Past runs\n\n<!-- runs:begin -->\n<!-- runs:end -->\n")
+        write(self.root / "aa/README.md", "# aa — reads files\n> group: workspace · measures: speed, storage\n\n## Past runs\n\n<!-- runs:begin -->\n<!-- runs:end -->\n")
         write(self.root / "bb/README.md", "# bb — moves Stores\n> group: transfer · measures: recovery\n\n<!-- runs:begin -->\n<!-- runs:end -->\n")
         sha_old, sha_new = "1" * 40, "2" * 40
         write(self.root / f"result/2026-01-01/aa/{sha_old}/report.md", "# aa\n\n**Diagnostic terminal: PASS.** rest\n")
@@ -31,7 +31,7 @@ class Index(unittest.TestCase):
     def test_tables_are_written_and_then_current(self):
         self.assertEqual(readme_index.main(["--root", str(self.root)]), 0)
         index = (self.root / "README.md").read_text()
-        self.assertIn("## Filesystem", index)
+        self.assertIn("## Workspace", index)
         self.assertIn("## Transfer", index)
         self.assertIn("| [aa](aa/) | speed, storage | reads files | 2026-02-01 · `22222222` · Outcome: PASS on both ·", index)
         self.assertIn("| [bb](bb/) | recovery | moves Stores | none yet |", index)

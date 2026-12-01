@@ -3,7 +3,7 @@
 Each benchmark is a top-level folder whose README.md starts with
 
     # <name> — <what it checks>
-    > group: <filesystem|transfer> · measures: <value>, <value>
+    > group: <workspace|storage|file-calls|transfer|qualification> · measures: <value>, <value>
 
 Reports are `result/<date>/<benchmark>/<full-layerfs-sha>/report.md`, or
 `…/<full-layerfs-sha>/<campaign>/report.md` when one build has several
@@ -20,8 +20,12 @@ report not committed yet is newest); without git they keep path order.
 
 A report whose outcome starts with "Superseded" is listed but never latest.
 
-    python3 shared/src/readme_index.py          # rewrite the blocks
-    python3 shared/src/readme_index.py --check  # exit 1 if any is stale
+Reports of a benchmark archived under `.archive/filesystem-2026-12-02/`
+stay in `result/` and are skipped until a new suite takes the name; so are
+the frozen fs-bench-pro's.
+
+    python3 tools/readme_index.py          # rewrite the blocks
+    python3 tools/readme_index.py --check  # exit 1 if any is stale
 """
 
 import argparse
@@ -31,11 +35,17 @@ import sys
 from pathlib import Path
 
 GROUPS = {
-    "filesystem": ("Filesystem", "The LayerFS engine: Workspaces, file I/O, metadata and Commit."),
+    "workspace": ("Workspace", "A mounted Workspace: correctness, file operations, Mount, Exec and Commit."),
+    "storage": ("Storage", "Store bytes: deduplication, compression, history shape and reclamation."),
+    "file-calls": ("File calls", "Store calls with no Sandbox or mount: file, commit and branch."),
     "transfer": ("Transfer", "Connect: moving Stores between a home and a bucket."),
+    "qualification": ("Qualification", "Doctor and API route checks against a real home."),
 }
+ARCHIVE = ".archive/filesystem-2026-12-02"
 MEASURES = ("correctness", "speed", "storage", "recovery")
-SKIP = {"shared", "result"}
+# fs-bench-pro is frozen (owner, 2026-10-18): left in place, unindexed, reports kept.
+FROZEN = {"fs-bench-pro"}
+SKIP = {"shared", "result", "tools", *FROZEN}
 HEADER = re.compile(r"^> group: (\S+) · measures: (.+)$")
 TITLE = re.compile(r"^# (\S+) — (.+)$")
 BOLD = re.compile(r"\*\*(.+?)\*\*", re.S)
@@ -169,11 +179,12 @@ def replace(path, tag, body):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="report stale blocks, write nothing")
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     args = parser.parse_args(argv)
     try:
         found, all_runs = benchmarks(args.root), runs(args.root)
-        orphans = sorted(set(all_runs) - set(found))
+        archived = {path.name for path in (args.root / ARCHIVE).iterdir()} if (args.root / ARCHIVE).is_dir() else set()
+        orphans = sorted(set(all_runs) - set(found) - archived - FROZEN)
         if orphans:
             raise IndexProblem(f"reports for benchmarks with no README header: {', '.join(orphans)}")
         targets = [(args.root / "README.md", replace(args.root / "README.md", "index", root_block(found, all_runs)))]

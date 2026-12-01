@@ -4,9 +4,14 @@
 
 These rules apply to every benchmark. Read the selected benchmark's own
 `AGENTS.md` for its workloads, setup, execution order, budgets and cleanup.
-For `fs-bench-quick`, see [its guide](fs-bench-quick/AGENTS.md).
 Preserve unrelated work. Archived benchmarks and their tests are versioned under
 `.archive/`; leave their contents unread and frozen unless explicitly assigned.
+
+**Filesystem benchmarks start from scratch** (owner, 2026-12-02). The suites
+and shared runner that ran before LayerFS 2.0 are archived in
+`.archive/filesystem-2026-12-02/`. Write new suites from their batch issue
+under [#29](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/29);
+do not copy, import or read the archived code.
 
 ## LayerFS CLI
 
@@ -17,15 +22,16 @@ selected source's applicable instructions and check command grammar with
 
 | Operation | Command |
 | --- | --- |
-| Create | `layerfs sandbox create <project> <sandbox> <machine>` |
-| Mount | `layerfs workspace mount <sandbox> <branch> --name <name>` |
-| Execute | `layerfs workspace exec <ws> <command>` |
-| Commit | `layerfs workspace commit <ws>` |
-| Unmount | `layerfs workspace unmount <ws>` |
-| Destroy/close | `layerfs sandbox close <sandbox>` |
+| Home | `layerfs home init` (once, under a private `LAYERFS_ROOT`) |
+| Create | `layerfs sandbox create <sandbox> --machine <machine> --image <image>` |
+| Mount | `layerfs workspace mount <store>/<project> <branch> --sandbox <sandbox>` |
+| Execute | `layerfs workspace exec <workspace> <command>` |
+| Commit | `layerfs workspace commit <workspace>` |
+| Unmount | `layerfs workspace unmount <workspace>` |
+| Remove | `layerfs sandbox remove <sandbox>` |
 
-Use a private `LAYERFS_HOME`. Parse the
-mount result's `ws` identifier; do not pass its filesystem `path` as the ID.
+Parse the mount answer's `workspace` handle (`<sandbox>:<name>`); do not pass
+its filesystem `path` as the ID.
 Invoke the CLI with argument arrays, quote the Exec command correctly, and check
 both the CLI exit and workload `exit_code`. JSON is the default output.
 
@@ -60,7 +66,7 @@ obtain a cache state.
 ## Reports
 
 Publish one clear `result/YYYY-MM-DD/<benchmark>/<full-layerfs-sha>/report.md`.
-Start it with a bold outcome sentence, then run `python3 shared/src/readme_index.py`
+Start it with a bold outcome sentence, then run `python3 tools/readme_index.py`
 to update the root index and the benchmark's past runs. A new benchmark's README
 starts `# <folder> — <what it checks>` and `> group: … · measures: …`.
 Include the outcome, configuration, results, main observations, limits and cleanup.
