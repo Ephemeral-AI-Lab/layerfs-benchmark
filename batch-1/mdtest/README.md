@@ -1,4 +1,4 @@
-# mdtest — create, stat and remove 512 empty files or directories
+# mdtest — create, stat and remove time for 512 empty files or directories
 > group: workspace · measures: speed
 
 **Not written yet.** Write it from scratch from its batch issue; nothing in
@@ -6,9 +6,9 @@
 
 | Item | Value |
 | --- | --- |
-| Spec | [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24) (cases, commands, expected results) |
+| Spec | [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24) (cases and commands) |
 | Campaign rules | [#29](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/29) |
-| Cases | M01, M02 |
+| Cases | M01, M02 (2 rows) |
 | Image | `layerfs-bench:v2` ([image/](../../image/)) |
 | Runner | [shared/](../../shared/) |
 

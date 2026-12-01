@@ -1,12 +1,12 @@
-# directory-ops — rename and delete a large directory, build a deep path
-> group: workspace · measures: speed, correctness
+# directory-ops — time to rename and delete a large directory and build a deep path
+> group: workspace · measures: speed
 
 **Not written yet.** Write it from scratch from its batch issue; nothing in
 `.archive/` is a starting point.
 
 | Item | Value |
 | --- | --- |
-| Spec | [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24) (cases, commands, expected results) |
+| Spec | [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24) (cases and commands) |
 | Campaign rules | [#29](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/29) |
 | Cases | N1–N3 (3 rows) |
 | Image | `layerfs-bench:v2` ([image/](../../image/)) |

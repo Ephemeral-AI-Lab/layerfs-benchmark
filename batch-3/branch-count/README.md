@@ -1,4 +1,4 @@
-# branch-count — Commit and Mount stay flat as the number of Branches grows
+# branch-count — Mount and Commit time as the number of Branches grows
 > group: workspace · measures: speed
 
 **Not written yet.** Write it from scratch from its batch issue; nothing in
@@ -6,7 +6,7 @@
 
 | Item | Value |
 | --- | --- |
-| Spec | [#26](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/26) (cases, commands, expected results) |
+| Spec | [#26](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/26) (cases and commands) |
 | Campaign rules | [#29](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/29) |
 | Cases | B2, B4 × N = 1, 100, 1,000 (6 rows) |
 | Image | `layerfs-bench:v2` ([image/](../../image/)) |

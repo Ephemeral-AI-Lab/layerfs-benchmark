@@ -1,4 +1,4 @@
-# dedupe — copies and shared dependencies are stored once
+# dedupe — Store bytes for copies and shared dependencies
 > group: storage · measures: storage
 
 **Not written yet.** Write it from scratch from its batch issue; nothing in
@@ -6,7 +6,7 @@
 
 | Item | Value |
 | --- | --- |
-| Spec | [#27](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/27) (cases, commands, expected results) |
+| Spec | [#27](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/27) (cases and commands) |
 | Campaign rules | [#29](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/29) |
 | Cases | M02, M09 (3 rows) |
 | Image | `layerfs-bench:v2` ([image/](../../image/)) |

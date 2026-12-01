@@ -1,4 +1,4 @@
-# history-reads — commit list, commit diff, file history and file read --at as history grows
+# history-reads — commit list, commit diff, file history and file read --at time as history grows
 > group: file-calls · measures: speed
 
 **Not written yet.** Write it from scratch from its batch issue; nothing in
@@ -6,7 +6,7 @@
 
 | Item | Value |
 | --- | --- |
-| Spec | [#28](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/28) (cases, commands, expected results) |
+| Spec | [#28](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/28) (cases and commands) |
 | Campaign rules | [#29](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/29) |
 | Cases | H3–H6 × D = 10, 100, 1,000 (12 rows) |
 | Image | `layerfs-bench:v2` ([image/](../../image/)) |

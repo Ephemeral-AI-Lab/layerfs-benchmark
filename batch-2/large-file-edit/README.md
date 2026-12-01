@@ -1,12 +1,12 @@
-# large-file-edit — a small edit on a large file is stored and committed small
-> group: workspace · measures: speed, storage
+# large-file-edit — Exec and Commit time for a 4 KiB edit on a 1 MiB and a 100 MiB file
+> group: workspace · measures: speed
 
 **Not written yet.** Write it from scratch from its batch issue; nothing in
 `.archive/` is a starting point.
 
 | Item | Value |
 | --- | --- |
-| Spec | [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24) (cases, commands, expected results) |
+| Spec | [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24) (cases and commands) |
 | Campaign rules | [#29](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/29) |
 | Cases | E1–E5 × 1 MiB, 100 MiB (10 rows) |
 | Image | `layerfs-bench:v2` ([image/](../../image/)) |

@@ -1,12 +1,12 @@
-# tiny-files-write — change, create and delete tiny files; Commit and Unmount after a large change
-> group: workspace · measures: speed, storage
+# tiny-files-write — change, create and delete time on trees of tiny files, with Commit and Unmount time
+> group: workspace · measures: speed
 
 **Not written yet.** Write it from scratch from its batch issue; nothing in
 `.archive/` is a starting point.
 
 | Item | Value |
 | --- | --- |
-| Spec | [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24) (cases, commands, expected results) |
+| Spec | [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24) (cases and commands) |
 | Campaign rules | [#29](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/29) |
 | Cases | T4 × 3 sizes, T5 × 1k, 10k, T6 × 3 sizes (8 rows) |
 | Image | `layerfs-bench:v2` ([image/](../../image/)) |

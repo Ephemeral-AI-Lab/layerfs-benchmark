@@ -6,8 +6,8 @@ starts with `# batch-<n> — <name>` and one line saying what it covers, and may
 name its spec as `Spec: [#<issue>](<url>)`. Each benchmark's README.md starts
 with
 
-    # <name> — <what it checks>
-    > group: <workspace|storage|file-calls> · measures: <value>, <value>
+    # <name> — <what it measures>
+    > group: <workspace|storage|file-calls> · measures: <speed|storage>
 
 Reports are `result/<date>/<benchmark>/<full-layerfs-sha>/report.md`, or
 `…/<full-layerfs-sha>/<campaign>/report.md` when one build has several
@@ -39,7 +39,7 @@ GROUPS = ("workspace", "storage", "file-calls")
 SET_TITLE = re.compile(r"^# (\S+) — (.+)$")
 SPEC = re.compile(r"Spec: (\[#\d+\]\([^)]+\))")
 NOT_SETS = {"shared", "result", "tools", "image"}
-MEASURES = ("correctness", "speed", "storage", "recovery")
+MEASURES = ("speed", "storage")
 HEADER = re.compile(r"^> group: (\S+) · measures: (.+)$")
 TITLE = re.compile(r"^# (\S+) — (.+)$")
 BOLD = re.compile(r"\*\*(.+?)\*\*", re.S)
@@ -176,7 +176,7 @@ def root_block(found, all_runs, batch_list):
         if not names:
             continue
         tables += [f"## {heading}", "", f"[{folder}/]({folder}/) · spec {batch['spec']}", "",
-                   "| Benchmark | Group | Measures | What it checks | Latest run |", "| --- | --- | --- | --- | --- |"]
+                   "| Benchmark | Group | Measures | What it measures | Latest run |", "| --- | --- | --- | --- | --- |"]
         for name in names:
             b, last = found[name], latest(all_runs.get(name, []))
             run = f"{last['date']} · {commit(last, 8)} · {last['outcome']} · [report]({last['path']})" if last else "none yet"

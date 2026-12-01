@@ -1,4 +1,4 @@
-# git-status — git status on a Git checkout of the tiny-file tree
+# git-status — git status time on a Git checkout of the tiny-file tree
 > group: workspace · measures: speed
 
 **Not written yet.** Write it from scratch from its batch issue; nothing in
@@ -6,7 +6,7 @@
 
 | Item | Value |
 | --- | --- |
-| Spec | [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24) (cases, commands, expected results) |
+| Spec | [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24) (cases and commands) |
 | Campaign rules | [#29](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/29) |
 | Cases | T7 × 1k, 10k, 100k files (3 rows) |
 | Image | `layerfs-bench:v2` ([image/](../../image/)) |

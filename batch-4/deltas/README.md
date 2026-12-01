@@ -1,4 +1,4 @@
-# deltas — edits are stored as deltas or shared chunks, by how the file is saved
+# deltas — Store bytes for edits, by how the file is saved
 > group: storage · measures: storage
 
 **Not written yet.** Write it from scratch from its batch issue; nothing in
@@ -6,7 +6,7 @@
 
 | Item | Value |
 | --- | --- |
-| Spec | [#27](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/27) (cases, commands, expected results) |
+| Spec | [#27](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/27) (cases and commands) |
 | Campaign rules | [#29](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/29) |
 | Cases | M03–M06, M08 (5 rows) |
 | Image | `layerfs-bench:v2` ([image/](../../image/)) |

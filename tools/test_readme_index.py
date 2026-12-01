@@ -24,7 +24,7 @@ class Index(unittest.TestCase):
         write(self.root / "batch-1/README.md", "# batch-1 — fs-basic\n\nStandard tools.\n\nSpec: [#24](https://x/24).\n")
         write(self.root / "batch-10/README.md", "# batch-10 — store-bytes\n\nStore bytes.\n")
         write(self.root / "batch-1/aa/README.md", "# aa — reads files\n> group: workspace · measures: speed, storage\n\n## Past runs\n\n<!-- runs:begin -->\n<!-- runs:end -->\n")
-        write(self.root / "batch-10/bb/README.md", "# bb — moves Stores\n> group: storage · measures: recovery\n\n<!-- runs:begin -->\n<!-- runs:end -->\n")
+        write(self.root / "batch-10/bb/README.md", "# bb — moves Stores\n> group: storage · measures: storage\n\n<!-- runs:begin -->\n<!-- runs:end -->\n")
         sha_old, sha_new = "1" * 40, "2" * 40
         write(self.root / f"result/2026-01-01/aa/{sha_old}/report.md", "# aa\n\n**Diagnostic terminal: PASS.** rest\n")
         write(self.root / f"result/2026-02-01/aa/{sha_old}/report.md", "# aa\n\n**Superseded by the [newer](../x/report.md).** old\n")
@@ -38,7 +38,7 @@ class Index(unittest.TestCase):
         self.assertIn("## batch-1 — fs-basic", index)
         self.assertLess(index.index("## batch-1 —"), index.index("## batch-10 —"))
         self.assertIn("| [aa](batch-1/aa/) | workspace | speed, storage | reads files | 2026-02-01 · `22222222` · Outcome: PASS on both ·", index)
-        self.assertIn("| [bb](batch-10/bb/) | storage | recovery | moves Stores | none yet |", index)
+        self.assertIn("| [bb](batch-10/bb/) | storage | storage | moves Stores | none yet |", index)
         runs = (self.root / "batch-1/aa/README.md").read_text()
         rows = [line for line in runs.splitlines() if line.startswith("| 2026")]
         self.assertEqual([r.split(" | ")[0] for r in rows], ["| 2026-02-01", "| 2026-02-01", "| 2026-01-01"])
@@ -90,7 +90,7 @@ class Index(unittest.TestCase):
         self.assertEqual(readme_index.main(["--root", str(self.root), "--check"]), 1)
 
     def test_an_unknown_measure_is_refused(self):
-        write(self.root / "batch-10/bb/README.md", "# bb — moves\n> group: storage · measures: vibes\n<!-- runs:begin -->\n<!-- runs:end -->\n")
+        write(self.root / "batch-10/bb/README.md", "# bb — moves\n> group: storage · measures: correctness\n<!-- runs:begin -->\n<!-- runs:end -->\n")
         self.assertEqual(readme_index.main(["--root", str(self.root)]), 2)
 
     def test_an_unknown_group_is_refused(self):

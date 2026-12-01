@@ -1,4 +1,4 @@
-# smallfile — two-worker small-file create, read, stat, rename and delete
+# smallfile — two-worker small-file create, read, stat, rename and delete time
 > group: workspace · measures: speed
 
 **Not written yet.** Write it from scratch from its batch issue; nothing in
@@ -6,9 +6,9 @@
 
 | Item | Value |
 | --- | --- |
-| Spec | [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24) (cases, commands, expected results) |
+| Spec | [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24) (cases and commands) |
 | Campaign rules | [#29](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/29) |
-| Cases | L01–L05 |
+| Cases | L01–L05 (5 rows) |
 | Image | `layerfs-bench:v2` ([image/](../../image/)) |
 | Runner | [shared/](../../shared/) |
 
