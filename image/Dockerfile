@@ -24,7 +24,7 @@ WORKDIR /src
 # Each tool: one commit fetched from GitHub, built unmodified.
 RUN set -eux; \
     fetch() { git init -q "$2"; git -C "$2" fetch -q --depth 1 "https://github.com/$1.git" "$3"; git -C "$2" checkout -q FETCH_HEAD; }; \
-    mkdir -p "$BENCH/bin" "$BENCH/agent"; \
+    mkdir -p "$BENCH/bin" "$BENCH/data"; \
     fetch axboe/fio fio ff930c4653ae3952d6b09ab3ec89671aeabf2cbe; \
     (cd fio && ./configure && make -j"$(nproc)"); \
     install -m 755 fio/fio "$BENCH/bin/fio"; \
@@ -42,7 +42,7 @@ RUN set -eux; \
     cp -a pjdfstest/pjdfstest pjdfstest/tests "$BENCH/pjdfstest/"; \
     fetch distributed-system-analysis/smallfile "$BENCH/smallfile" aa2519de5bf0b3b383db2c31eacbf8ac4328e19c; \
     rm -rf "$BENCH/smallfile/.git"; \
-    fetch pallets/click "$BENCH/agent/click" 934813e4d421071a1b3db3973c02fe2721359a6e; \
+    fetch pallets/click "$BENCH/data/click" 934813e4d421071a1b3db3973c02fe2721359a6e; \
     cd / && rm -rf /src
 
 # S1's dependency tree (batch 4): installed from the committed lockfile.

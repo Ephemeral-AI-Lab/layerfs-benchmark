@@ -6,11 +6,11 @@ Spec: [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24). Ca
 
 Runs first: it also writes the runner in `shared/` and builds the image.
 
-| Suite |
-| --- |
-| [fio](fio/) |
-| [fsstress](fsstress/) |
-| [fsx](fsx/) |
-| [mdtest](mdtest/) |
-| [pjdfstest](pjdfstest/) |
-| [smallfile](smallfile/) |
+| Suite | What it checks |
+| --- | --- |
+| [fio](fio/) | sequential and random file I/O |
+| [fsstress](fsstress/) | random concurrent file operations |
+| [fsx](fsx/) | random file reads, writes and truncates checked by fsx |
+| [mdtest](mdtest/) | create, stat and remove 512 empty files or directories |
+| [pjdfstest](pjdfstest/) | POSIX file semantics through a Workspace, non-root subset |
+| [smallfile](smallfile/) | two-worker small-file create, read, stat, rename and delete |
