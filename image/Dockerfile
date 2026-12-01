@@ -1,5 +1,5 @@
 # The one image of the LayerFS 2.0 benchmark campaign (#29): the root of every
-# Sandbox in batches 2-4. Everything is fetched at a pinned commit while it
+# Sandbox in batches 1-4. Everything is fetched at a pinned commit while it
 # builds, so build it straight from this repository's remote:
 #
 #   docker buildx build --platform linux/arm64 --load -t layerfs-bench:v2 \
