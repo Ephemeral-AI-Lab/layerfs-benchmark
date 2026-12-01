@@ -9,7 +9,8 @@ image, one empty folder per suite, and the index script. Each suite is written
 new from its batch issue; the campaign, its rules and its image are in
 [#29](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/29).
 
-Suites are grouped by batch, one folder per batch (below).
+Suites are grouped into batches, one folder per batch (`batch-1/` …
+`batch-5/`); the contents table below names each batch and links its suites.
 
 Each benchmark belongs to one **group** (`workspace`, `storage` or
 `file-calls`) and lists what it **measures**: `correctness` (PASS/FAIL),
@@ -17,54 +18,71 @@ Each benchmark belongs to one **group** (`workspace`, `storage` or
 timings are diagnostic unless a report says otherwise.
 
 <!-- index:begin -->
-## Batch 2 — Workspace correctness and operations
+## Contents
 
-Spec: [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24). The tools' own PASS/FAIL through a mounted Workspace, Exec and Commit time for file operations, and Mount and Unmount by tree size. Runs first: it also writes the runner in `shared/` and builds the image.
+| Batch | Name | What it covers | Spec | Suites |
+| --- | --- | --- | --- | --- |
+| [batch-1](#batch-1--fs-basic) | fs-basic | Standard filesystem tools through a mounted Workspace: POSIX correctness (pjdfstest, fsx, fsstress) and small-file, metadata and I/O speed (smallfile, mdtest, fio). | [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24) | [fio](batch-1/fio/), [fsstress](batch-1/fsstress/), [fsx](batch-1/fsx/), [mdtest](batch-1/mdtest/), [pjdfstest](batch-1/pjdfstest/), [smallfile](batch-1/smallfile/) |
+| [batch-2](#batch-2--workspace-file) | workspace-file | Exec and Commit time for file operations through a Workspace (small edits on large files, many tiny files, renames, deletes), and Mount and Unmount by tree size. | [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24) | [ws-ops](batch-2/ws-ops/) |
+| [batch-3](#batch-3--workspace-scale) | workspace-scale | Mount and Commit as history and Branch count grow, repeated and concurrent Workspaces, and one agent episode. | [#26](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/26) | [ws-agent](batch-3/ws-agent/), [ws-lifecycle](batch-3/ws-lifecycle/), [ws-scale](batch-3/ws-scale/) |
+| [batch-4](#batch-4--store-bytes) | store-bytes | Deduplication, compression, history shape and bytes won back by `store compact`. | [#27](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/27) | [fs-storage-history](batch-4/fs-storage-history/), [fs-storage-micro](batch-4/fs-storage-micro/), [store-reclaim](batch-4/store-reclaim/) |
+| [batch-5](#batch-5--file-calls) | file-calls | Store calls with no Sandbox or mount (`file`, `commit`, `branch`) as history and Branch count grow. | [#28](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/28) | [file-ops](batch-5/file-ops/) |
+
+## batch-1 — fs-basic
+
+[batch-1/](batch-1/) · spec [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24)
 
 | Benchmark | Group | Measures | What it checks | Latest run |
 | --- | --- | --- | --- | --- |
-| [fio](batch-2-workspace-ops/fio/) | workspace | speed | sequential and random file I/O | none yet |
-| [fsstress](batch-2-workspace-ops/fsstress/) | workspace | correctness | random concurrent file operations | none yet |
-| [fsx](batch-2-workspace-ops/fsx/) | workspace | correctness | random file reads, writes and truncates checked by fsx | none yet |
-| [mdtest](batch-2-workspace-ops/mdtest/) | workspace | speed | create, stat and remove 512 empty files or directories | none yet |
-| [pjdfstest](batch-2-workspace-ops/pjdfstest/) | workspace | correctness | POSIX file semantics through a Workspace, non-root subset | none yet |
-| [smallfile](batch-2-workspace-ops/smallfile/) | workspace | speed | two-worker small-file create, read, stat, rename and delete | none yet |
-| [ws-ops](batch-2-workspace-ops/ws-ops/) | workspace | speed, storage | small edits on large files, many tiny files, renames and deletes | none yet |
+| [fio](batch-1/fio/) | workspace | speed | sequential and random file I/O | none yet |
+| [fsstress](batch-1/fsstress/) | workspace | correctness | random concurrent file operations | none yet |
+| [fsx](batch-1/fsx/) | workspace | correctness | random file reads, writes and truncates checked by fsx | none yet |
+| [mdtest](batch-1/mdtest/) | workspace | speed | create, stat and remove 512 empty files or directories | none yet |
+| [pjdfstest](batch-1/pjdfstest/) | workspace | correctness | POSIX file semantics through a Workspace, non-root subset | none yet |
+| [smallfile](batch-1/smallfile/) | workspace | speed | two-worker small-file create, read, stat, rename and delete | none yet |
 
-## Batch 3 — Workspace scale and lifecycle
+## batch-2 — workspace-file
 
-Spec: [#26](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/26). Mount and Commit as history and Branch count grow, repeated and concurrent Workspaces, and one agent episode.
-
-| Benchmark | Group | Measures | What it checks | Latest run |
-| --- | --- | --- | --- | --- |
-| [ws-agent](batch-3-workspace-scale/ws-agent/) | workspace | speed | one agent task on a real repository in a Workspace | none yet |
-| [ws-lifecycle](batch-3-workspace-scale/ws-lifecycle/) | workspace | speed, correctness | repeated and concurrent Workspaces | none yet |
-| [ws-scale](batch-3-workspace-scale/ws-scale/) | workspace | speed | Mount and Commit as history and Branch count grow | none yet |
-
-## Batch 4 — Store bytes
-
-Spec: [#27](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/27). Deduplication, compression, history shape and bytes won back by `store compact`. Can run alongside batch 3.
+[batch-2/](batch-2/) · spec [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24)
 
 | Benchmark | Group | Measures | What it checks | Latest run |
 | --- | --- | --- | --- | --- |
-| [fs-storage-history](batch-4-store-bytes/fs-storage-history/) | storage | storage | Store bytes by history shape on the generated tree | none yet |
-| [fs-storage-micro](batch-4-store-bytes/fs-storage-micro/) | storage | storage | Store bytes for one storage technique per case | none yet |
-| [store-reclaim](batch-4-store-bytes/store-reclaim/) | storage | storage, speed | bytes won back by store compact | none yet |
+| [ws-ops](batch-2/ws-ops/) | workspace | speed, storage | small edits on large files, many tiny files, renames and deletes | none yet |
 
-## Batch 5 — File calls
+## batch-3 — workspace-scale
 
-Spec: [#28](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/28). Store calls with no Sandbox or mount (`file`, `commit`, `branch`) as history and Branch count grow. Runs after batches 2–4.
+[batch-3/](batch-3/) · spec [#26](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/26)
 
 | Benchmark | Group | Measures | What it checks | Latest run |
 | --- | --- | --- | --- | --- |
-| [file-ops](batch-5-file-calls/file-ops/) | file-calls | speed | Store calls with no Sandbox or mount, at scale | none yet |
+| [ws-agent](batch-3/ws-agent/) | workspace | speed | one agent task on a real repository in a Workspace | none yet |
+| [ws-lifecycle](batch-3/ws-lifecycle/) | workspace | speed, correctness | repeated and concurrent Workspaces | none yet |
+| [ws-scale](batch-3/ws-scale/) | workspace | speed | Mount and Commit as history and Branch count grow | none yet |
+
+## batch-4 — store-bytes
+
+[batch-4/](batch-4/) · spec [#27](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/27)
+
+| Benchmark | Group | Measures | What it checks | Latest run |
+| --- | --- | --- | --- | --- |
+| [fs-storage-history](batch-4/fs-storage-history/) | storage | storage | Store bytes by history shape on the generated tree | none yet |
+| [fs-storage-micro](batch-4/fs-storage-micro/) | storage | storage | Store bytes for one storage technique per case | none yet |
+| [store-reclaim](batch-4/store-reclaim/) | storage | storage, speed | bytes won back by store compact | none yet |
+
+## batch-5 — file-calls
+
+[batch-5/](batch-5/) · spec [#28](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/28)
+
+| Benchmark | Group | Measures | What it checks | Latest run |
+| --- | --- | --- | --- | --- |
+| [file-ops](batch-5/file-ops/) | file-calls | speed | Store calls with no Sandbox or mount, at scale | none yet |
 <!-- index:end -->
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `batch-2-workspace-ops/` … `batch-5-file-calls/` | one folder per batch, holding one folder per suite: README, then `AGENTS.md`, `src/` and `tests/` once written |
+| `batch-1/` … `batch-5/` | one folder per batch, holding one folder per suite: README, then `AGENTS.md`, `src/` and `tests/` once written |
 | [shared/](shared/) | the runner every suite uses (not written yet) |
 | [image/](image/) | the one Sandbox image, `layerfs-bench:v2`; build it from this repository's remote (see its Dockerfile) |
 | [tools/](tools/) | the index script and repository checks |
