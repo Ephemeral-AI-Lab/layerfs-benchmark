@@ -37,7 +37,7 @@ def main():
     home.chmod(0o700)
     folder = Path(tempfile.mkdtemp(prefix='layerfs-134-cli-input-'))
     (folder / 'base.txt').write_text('base\nkept\n')
-    env = dict(os.environ, LAYERFS_HOME=str(home), LAYERFS_CONSTRUCTION_WORKERS='1')
+    env = dict(os.environ, LAYERFS_HOME=str(home))
     receipt = dict(source=head, cli=str(args.cli), cli_sha256=digest(args.cli), route=args.route,
                    home=str(home), folder=str(folder), outcome='FAIL', steps=[],
                    cache='unspecified/warm correctness only; no performance claim', cleanup='not attempted')

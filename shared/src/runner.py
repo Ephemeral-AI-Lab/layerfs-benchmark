@@ -225,12 +225,9 @@ class Campaign:
                 "cleanup": "NOT_RUN",
             }
             self.persist()
-        self.env = dict(
-            os.environ, LAYERFS_HOME=config["home"], LAYERFS_CONSTRUCTION_WORKERS="1"
-        )
+        self.env = dict(os.environ, LAYERFS_HOME=config["home"])
         self.env.update(config.get("environment", {}))
         self.env["LAYERFS_HOME"] = config["home"]
-        self.env["LAYERFS_CONSTRUCTION_WORKERS"] = "1"
         self.secrets = [
             os.environ[key]
             for key in config.get("secret_env", [])

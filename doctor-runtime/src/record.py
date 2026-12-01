@@ -64,7 +64,6 @@ def invoke(config, command, output, case, expected=(), no_mutation=False, timeou
     env = dict(os.environ)
     env.update(config.get("environment", {}))
     env["LAYERFS_HOME"] = config["home"]
-    env["LAYERFS_CONSTRUCTION_WORKERS"] = "1"
     if config.get("bundle"):
         env["LAYERFS_BUNDLE"] = config["bundle"]
     secrets = [str(value) for key, value in config.get("environment", {}).items()

@@ -65,7 +65,7 @@ def configuration(data):
         ["Workload", f"`{data.get('workload_version')}`; gen.py `{data.get('gen_sha256')}`; model.py `{data.get('model_sha256')}`"],
         ["Pins", f"`src/pins.json` SHA-256 `{data.get('pins_sha256')}`"],
         ["Harness", f"layerfs-benchmark `{h.get('git_head')}` (suite dirty: {h.get('suite_dirty')}), sources `{h.get('sources_sha256')}`"],
-        ["Machine", "Docker (`docker`), private `LAYERFS_HOME`, `LAYERFS_CONSTRUCTION_WORKERS=1`; rows serial, all SQLite then all PostgreSQL"],
+        ["Machine", "Docker (`docker`), private `LAYERFS_HOME`; rows serial, all SQLite then all PostgreSQL"],
         ["Store bytes", "SQLite: `store status` `file.bytes` (file) + `file.wal_bytes` (WAL); WAL frames = (WAL − 32) ÷ 4,120. PostgreSQL: `server.schemas.layerfs`"],
         ["Floor", "the row's own Store after create/connect + `project init` of an empty folder (+ `store push` for SQLite)"],
         ["Late probe", late_text(data.get("late_probe"))],

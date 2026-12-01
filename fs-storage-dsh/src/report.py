@@ -177,7 +177,7 @@ def main(argv=None):
         ("Workload", f"`{cases.WORKLOAD_VERSION}`: empty project → per state one Exec `apply.py <prev> <k>` + one Commit → final `verify.py 157`"),
         ("Write method", cases.WRITE_METHOD),
         ("Storage policy", cases.STORAGE_POLICY + " (fixed in 2.0; recorded, not varied)"),
-        ("Machine", "Docker only (private home, `LAYERFS_CONSTRUCTION_WORKERS=1`); " + config.get("environment_description", "")),
+        ("Machine", "Docker only (private home); " + config.get("environment_description", "")),
         ("PostgreSQL", f"{config['postgresql']['server_image']}, container `{config['postgresql']['server_container']}`, one fresh empty database per row, `--synchronous-commit off`"),
         ("Command bound", f"each CLI call {config.get('command_timeout_s')} s; no retries"),
         ("Campaigns", ", ".join(f"`{c['campaign_id']}`" for c in campaigns) + (f"; repeat `{repeat['campaign']}`" if repeat else "")),

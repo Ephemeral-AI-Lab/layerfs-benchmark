@@ -29,8 +29,7 @@ import model  # noqa: E402
 
 BASE_DIR = "/Users/yifanxu/.cache/fs-storage-history/base-157"
 CLI = str(ROOT / "artifacts" / "layerfs")
-ENV = dict(os.environ, LAYERFS_HOME=str(ROOT / "home"), XDG_CACHE_HOME=str(ROOT / "xdg"),
-           LAYERFS_CONSTRUCTION_WORKERS="1")
+ENV = dict(os.environ, LAYERFS_HOME=str(ROOT / "home"), XDG_CACHE_HOME=str(ROOT / "xdg"))
 WORKER_VOLUME = "lfs-0bb7b473-docker-data"
 LAYERFS_IMAGE = "fsh-cmp-layerfs:b4fa173e"
 OVNFS_IMAGE = "fsh-cmp-ovnfs:cdb3fb6"

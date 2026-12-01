@@ -24,7 +24,7 @@ Rerun the LayerFS vs ovnfs comparison in layerfs-benchmark/comparision/ovnfs/.
 Read its README.md first; keep the workload, case shapes and operation mapping.
 
 Rules: follow layerfs/AGENTS.md and layerfs-benchmark/AGENTS.md. Disposable
-SQLite profile only, LAYERFS_CONSTRUCTION_WORKERS=1, public LayerFS CLI only, one
+SQLite profile only, public LayerFS CLI only, one
 attempt per call (no retries), every command bounded below 2 minutes, one sample
 per case and arm, fresh output directories, and no reruns because of host load
 (record the 1-minute load). Timings are warm diagnostics; do not claim cold.

@@ -36,7 +36,7 @@ bundle sealed with this image).
 
 - Matched release CLI, native daemon and Linux bundle of the selected source;
   private `LAYERFS_HOME` and `XDG_CACHE_HOME` (holding the bundle),
-  `LAYERFS_CONSTRUCTION_WORKERS=1`, `machine update native --daemon <daemon>`.
+  `machine update native --daemon <daemon>`.
 - A dedicated `postgres:17-bookworm` container (1 CPU, 512 MiB) published on
   127.0.0.1 only, password from a 0600 file through `POSTGRES_PASSWORD_FILE`,
   one `createdb` per PostgreSQL row. The CLI receives the password only as
