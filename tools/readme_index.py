@@ -1,6 +1,9 @@
 """Builds the benchmark indexes from the published reports.
 
-Each benchmark is a top-level folder whose README.md starts with
+Benchmarks live in batch folders, `batch-<n>-<name>/<benchmark>/`. A batch
+folder's README.md starts with `# <batch title>` and one line saying what it
+is; the root index has one table per batch. Each benchmark's README.md starts
+with
 
     # <name> — <what it checks>
     > group: <workspace|storage|file-calls> · measures: <value>, <value>
@@ -30,13 +33,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-GROUPS = {
-    "workspace": ("Workspace", "A mounted Workspace: correctness, file operations, Mount, Exec and Commit."),
-    "storage": ("Storage", "Store bytes: deduplication, compression, history shape and reclamation."),
-    "file-calls": ("File calls", "Store calls with no Sandbox or mount: file, commit and branch."),
-}
+GROUPS = ("workspace", "storage", "file-calls")
+BATCH_TITLE = re.compile(r"^# (.+)$")
 MEASURES = ("correctness", "speed", "storage", "recovery")
-SKIP = {"shared", "result", "tools", "image"}
 HEADER = re.compile(r"^> group: (\S+) · measures: (.+)$")
 TITLE = re.compile(r"^# (\S+) — (.+)$")
 BOLD = re.compile(r"\*\*(.+?)\*\*", re.S)
@@ -48,12 +47,10 @@ class IndexProblem(Exception):
 
 
 def benchmarks(root):
-    """`{name: {group, measures, checks}}` from each benchmark README."""
+    """`{name: {batch, group, measures, checks}}` from each benchmark README."""
     found = {}
-    for readme in sorted(root.glob("*/README.md")):
+    for readme in sorted(root.glob("batch-*/*/README.md")):
         name = readme.parent.name
-        if name in SKIP or name.startswith("."):
-            continue
         lines = readme.read_text().splitlines()
         title = TITLE.match(lines[0]) if lines else None
         header = next((HEADER.match(line) for line in lines[1:4] if HEADER.match(line)), None)
@@ -62,10 +59,13 @@ def benchmarks(root):
         group, measures = header.group(1), [m.strip() for m in header.group(2).split(",")]
         if group not in GROUPS:
             raise IndexProblem(f"{readme}: group {group!r} is not one of {', '.join(GROUPS)}")
+        if name in found:
+            raise IndexProblem(f"{readme}: {name} is also in {found[name]['readme']}; benchmark names are unique")
         unknown = [m for m in measures if m not in MEASURES]
         if unknown or not measures:
             raise IndexProblem(f"{readme}: measures {unknown or measures} not in {', '.join(MEASURES)}")
-        found[name] = {"group": group, "measures": measures, "checks": title.group(2), "readme": readme}
+        batch = readme.parent.parent.name
+        found[name] = {"batch": batch, "group": group, "path": f"{batch}/{name}", "measures": measures, "checks": title.group(2), "readme": readme}
     return found
 
 
@@ -132,17 +132,29 @@ def latest(items):
     return current[0] if current else None
 
 
-def root_block(found, all_runs):
+def batches(root):
+    """`[(folder, title, about)]` from each batch folder's README, in folder order."""
+    found = []
+    for readme in sorted(root.glob("batch-*/README.md")):
+        lines = [line for line in readme.read_text().splitlines() if line.strip()]
+        title = BATCH_TITLE.match(lines[0]) if lines else None
+        if not title or len(lines) < 2:
+            raise IndexProblem(f"{readme}: needs '# <batch title>' then one line saying what it is")
+        found.append((readme.parent.name, title.group(1), lines[1]))
+    return found
+
+
+def root_block(found, all_runs, batch_list):
     out = []
-    for group, (title, about) in GROUPS.items():
-        names = [n for n, b in found.items() if b["group"] == group]
+    for folder, title, about in batch_list:
+        names = [n for n, b in found.items() if b["batch"] == folder]
         if not names:
             continue
-        out += [f"## {title}", "", about, "", "| Benchmark | Measures | What it checks | Latest run |", "| --- | --- | --- | --- |"]
+        out += [f"## {title}", "", about, "", "| Benchmark | Group | Measures | What it checks | Latest run |", "| --- | --- | --- | --- | --- |"]
         for name in names:
             b, last = found[name], latest(all_runs.get(name, []))
             run = f"{last['date']} · {commit(last, 8)} · {last['outcome']} · [report]({last['path']})" if last else "none yet"
-            out.append(f"| [{name}]({name}/) | {', '.join(b['measures'])} | {b['checks']} | {run} |")
+            out.append(f"| [{name}]({b['path']}/) | {b['group']} | {', '.join(b['measures'])} | {b['checks']} | {run} |")
         out.append("")
     return "\n".join(out).rstrip("\n")
 
@@ -152,7 +164,7 @@ def runs_block(items):
         return "No published runs yet."
     out = ["| Date | LayerFS commit | Outcome | Report |", "| --- | --- | --- | --- |"]
     for r in items:
-        out.append(f"| {r['date']} | {commit(r, 10)} | {r['outcome']} | [report](../{r['path']}) |")
+        out.append(f"| {r['date']} | {commit(r, 10)} | {r['outcome']} | [report](../../{r['path']}) |")
     return "\n".join(out)
 
 
@@ -177,7 +189,7 @@ def main(argv=None):
         orphans = sorted(set(all_runs) - set(found))
         if orphans:
             raise IndexProblem(f"reports for benchmarks with no README header: {', '.join(orphans)}")
-        targets = [(args.root / "README.md", replace(args.root / "README.md", "index", root_block(found, all_runs)))]
+        targets = [(args.root / "README.md", replace(args.root / "README.md", "index", root_block(found, all_runs, batches(args.root))))]
         targets += [(b["readme"], replace(b["readme"], "runs", runs_block(all_runs.get(n, [])))) for n, b in found.items()]
     except IndexProblem as error:
         print(f"readme_index: {error}", file=sys.stderr)
