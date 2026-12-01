@@ -1,7 +1,7 @@
 {
   "name": "layerfs-bench-s1",
   "private": true,
-  "description": "S1 in batch 4 (#27): one pinned node_modules installed into many projects",
+  "description": "S1 in fs-storage: one pinned node_modules installed into many projects",
   "dependencies": {
     "next": "15.1.6",
     "react": "19.0.0",

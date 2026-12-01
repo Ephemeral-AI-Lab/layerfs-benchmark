@@ -10,7 +10,7 @@ Preserve unrelated work. Archived benchmarks and their tests are versioned under
 **Start from scratch** (owner, 2026-12-02). Everything that existed before,
 suites, runner and reports, is archived in `.archive/2026-12-02/`. Write each
 suite and the runner new from its batch issue under
-[#29](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/29); do
+[layerfs-project#218](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/218); do
 not copy, import or read the archived code. Every Sandbox runs the one image,
 `layerfs-bench:v2`, built from [image/](image/).
 

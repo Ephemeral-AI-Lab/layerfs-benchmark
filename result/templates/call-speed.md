@@ -1,6 +1,6 @@
 # <suite> — <date>
 
-> template: Store-call speed (batch 5). Copy to `result/<date>/<suite>/<full LayerFS commit>/report.md`,
+> template: Store-call speed (fs-store-calls). Copy to `result/<date>/<suite>/<full LayerFS commit>/report.md`,
 > fill every `<…>`, delete the sections marked for other suites and this note.
 
 **<Outcome: e.g. "53 of 53 rows ran; none failed; all times are diagnostics.">**
@@ -11,7 +11,7 @@ All times are diagnostics: caches are left as each row's setup leaves them, not 
 
 | Item | Value |
 | --- | --- |
-| Suite | batch-<n> <batch name> / `<suite>`, spec [#<issue>](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/<issue>) |
+| Suite | `<batch>` / `<suite>`, spec [layerfs-project#<issue>](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/<issue>) |
 | LayerFS | `<full commit>`; CLI `<sha256>`, daemon `<sha256>`, bundle `<sha256>`; `<release or debug>` build |
 | Store | SQLite, `normal` profile, on the `docker` machine |
 | Host load | 1-minute load average `<start>` → `<end>` |

@@ -13,9 +13,9 @@ for the suite's kind and keep its sections and columns:
 
 | Template | Suites |
 | --- | --- |
-| [workspace-speed.md](templates/workspace-speed.md) | batches 1–3: Mount, Exec, Commit and Unmount in ms |
-| [call-speed.md](templates/call-speed.md) | batch 5: one CLI call's time |
-| [storage.md](templates/storage.md) | batch 4: Store bytes, nothing timed |
+| [workspace-speed.md](templates/workspace-speed.md) | fs-workspace-one-shot, fs-workspace-lifecycle, fs-basic: Mount, Exec, Commit and Unmount in ms |
+| [call-speed.md](templates/call-speed.md) | fs-store-calls: one CLI call's time |
+| [storage.md](templates/storage.md) | fs-storage: Store bytes, nothing timed |
 
 Every report opens with a bold outcome sentence (the index shows it), then the
 run identity, results, observations, failed and unrun rows, limitations and
