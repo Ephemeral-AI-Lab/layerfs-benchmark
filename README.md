@@ -7,10 +7,11 @@ Read [AGENTS.md](AGENTS.md) before running any of them.
 archived, unchanged, in `.archive/2026-12-02/`. This repository now holds one
 image, one empty folder per suite, and the index script. Each suite is written
 new from its batch issue; the campaign, its rules and its image are in
-[#29](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/29).
+[layerfs-project#218](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/218).
 
-Suites are grouped into batches, one folder per batch (`batch-1/` …
-`batch-5/`); the contents table below names each batch and links its suites.
+Suites are grouped into batches, one folder per batch, named for the batch
+(`fs-workspace-one-shot/`, …, `fs-basic/`). The contents table below lists the
+batches in run order and links their suites.
 
 Each benchmark belongs to one **group** (`workspace`, `storage` or
 `file-calls`) and **measures** either `speed` (operation times) or `storage`
@@ -20,76 +21,76 @@ unless a report says otherwise.
 <!-- index:begin -->
 ## Contents
 
-| Batch | Name | What it covers | Spec | Suites |
+| Order | Batch | What it covers | Spec | Suites |
 | --- | --- | --- | --- | --- |
-| [batch-1](#batch-1--fs-basic) | fs-basic | Speed of standard filesystem benchmark tools through a mounted Workspace: small files (smallfile), metadata (mdtest) and file I/O (fio). | [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24) | [fio](batch-1/fio/), [mdtest](batch-1/mdtest/), [smallfile](batch-1/smallfile/) |
-| [batch-2](#batch-2--fs-workspace-one-shot) | fs-workspace-one-shot | Speed with one Workspace per row (mount, Exec, Commit, unmount) on starting states that are cheap to build: edits on large files, trees of tiny files, Git, directory operations. | [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24) | [directory-ops](batch-2/directory-ops/), [git-status](batch-2/git-status/), [large-file-edit](batch-2/large-file-edit/), [tiny-files-read](batch-2/tiny-files-read/), [tiny-files-write](batch-2/tiny-files-write/) |
-| [batch-3](#batch-3--fs-workspace-lifecycle) | fs-workspace-lifecycle | Speed of Workspaces over time: Mount and Commit as history and Branch count grow, repeated cycles, and Workspaces committing at once. | [#26](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/26) | [branch-count](batch-3/branch-count/), [concurrent-commits](batch-3/concurrent-commits/), [history-depth](batch-3/history-depth/), [repeat-cycles](batch-3/repeat-cycles/) |
-| [batch-4](#batch-4--fs-storage) | fs-storage | Store bytes: deduplication, deltas, compression, history growth and bytes won back by `store compact`. | [#27](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/27) | [compact](batch-4/compact/), [compression](batch-4/compression/), [dedupe](batch-4/dedupe/), [deltas](batch-4/deltas/), [history-growth](batch-4/history-growth/) |
-| [batch-5](#batch-5--fs-store-calls) | fs-store-calls | Speed of calls on a project with no Sandbox or mount: `commit`, `branch` and `file` reads and writes, as history, Branch count and tree size grow. | [#28](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/28) | [branch-calls](batch-5/branch-calls/), [file-reads](batch-5/file-reads/), [file-writes](batch-5/file-writes/), [history-reads](batch-5/history-reads/) |
+| 1 | [fs-workspace-one-shot](#fs-workspace-one-shot) | Speed with one Workspace per row (mount, Exec, Commit, unmount) on starting states that are cheap to build: edits on large files, trees of tiny files, Git, directory operations. | [layerfs-project#219](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/219) | [directory-ops](fs-workspace-one-shot/directory-ops/), [git-status](fs-workspace-one-shot/git-status/), [large-file-edit](fs-workspace-one-shot/large-file-edit/), [tiny-files-read](fs-workspace-one-shot/tiny-files-read/), [tiny-files-write](fs-workspace-one-shot/tiny-files-write/) |
+| 2 | [fs-storage](#fs-storage) | Store bytes: deduplication, deltas, compression, history growth and bytes won back by `store compact`. | [layerfs-project#221](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/221) | [compact](fs-storage/compact/), [compression](fs-storage/compression/), [dedupe](fs-storage/dedupe/), [deltas](fs-storage/deltas/), [history-growth](fs-storage/history-growth/) |
+| 2 | [fs-workspace-lifecycle](#fs-workspace-lifecycle) | Speed of Workspaces over time: Mount and Commit as history and Branch count grow, repeated cycles, and Workspaces committing at once. | [layerfs-project#220](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/220) | [branch-count](fs-workspace-lifecycle/branch-count/), [concurrent-commits](fs-workspace-lifecycle/concurrent-commits/), [history-depth](fs-workspace-lifecycle/history-depth/), [repeat-cycles](fs-workspace-lifecycle/repeat-cycles/) |
+| 3 | [fs-store-calls](#fs-store-calls) | Speed of calls on a project with no Sandbox or mount: `commit`, `branch` and `file` reads and writes, as history, Branch count and tree size grow. | [layerfs-project#222](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/222) | [branch-calls](fs-store-calls/branch-calls/), [file-reads](fs-store-calls/file-reads/), [file-writes](fs-store-calls/file-writes/), [history-reads](fs-store-calls/history-reads/) |
+| 4 | [fs-basic](#fs-basic) | Speed of standard filesystem benchmark tools through a mounted Workspace: small files (smallfile), metadata (mdtest) and file I/O (fio). | [layerfs-project#223](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/223) | [fio](fs-basic/fio/), [mdtest](fs-basic/mdtest/), [smallfile](fs-basic/smallfile/) |
 
-## batch-1 — fs-basic
+## fs-workspace-one-shot
 
-[batch-1/](batch-1/) · spec [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24)
+[fs-workspace-one-shot/](fs-workspace-one-shot/) · spec [layerfs-project#219](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/219)
 
 | Benchmark | Group | Measures | What it measures | Latest run |
 | --- | --- | --- | --- | --- |
-| [fio](batch-1/fio/) | workspace | speed | sequential and random file I/O time | none yet |
-| [mdtest](batch-1/mdtest/) | workspace | speed | create, stat and remove time for 512 empty files or directories | none yet |
-| [smallfile](batch-1/smallfile/) | workspace | speed | two-worker small-file create, read, stat, rename and delete time | none yet |
+| [directory-ops](fs-workspace-one-shot/directory-ops/) | workspace | speed | time to rename and delete a large directory and build a deep path | none yet |
+| [git-status](fs-workspace-one-shot/git-status/) | workspace | speed | git status time on a Git checkout of the tiny-file tree | none yet |
+| [large-file-edit](fs-workspace-one-shot/large-file-edit/) | workspace | speed | Exec and Commit time for a 4 KiB edit on a 1 MiB and a 100 MiB file | none yet |
+| [tiny-files-read](fs-workspace-one-shot/tiny-files-read/) | workspace | speed | stat, read and walk time on trees of tiny files, and Mount time by tree size | none yet |
+| [tiny-files-write](fs-workspace-one-shot/tiny-files-write/) | workspace | speed | change, create and delete time on trees of tiny files, with Commit and Unmount time | none yet |
 
-## batch-2 — fs-workspace-one-shot
+## fs-storage
 
-[batch-2/](batch-2/) · spec [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24)
-
-| Benchmark | Group | Measures | What it measures | Latest run |
-| --- | --- | --- | --- | --- |
-| [directory-ops](batch-2/directory-ops/) | workspace | speed | time to rename and delete a large directory and build a deep path | none yet |
-| [git-status](batch-2/git-status/) | workspace | speed | git status time on a Git checkout of the tiny-file tree | none yet |
-| [large-file-edit](batch-2/large-file-edit/) | workspace | speed | Exec and Commit time for a 4 KiB edit on a 1 MiB and a 100 MiB file | none yet |
-| [tiny-files-read](batch-2/tiny-files-read/) | workspace | speed | stat, read and walk time on trees of tiny files, and Mount time by tree size | none yet |
-| [tiny-files-write](batch-2/tiny-files-write/) | workspace | speed | change, create and delete time on trees of tiny files, with Commit and Unmount time | none yet |
-
-## batch-3 — fs-workspace-lifecycle
-
-[batch-3/](batch-3/) · spec [#26](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/26)
+[fs-storage/](fs-storage/) · spec [layerfs-project#221](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/221)
 
 | Benchmark | Group | Measures | What it measures | Latest run |
 | --- | --- | --- | --- | --- |
-| [branch-count](batch-3/branch-count/) | workspace | speed | Mount and Commit time as the number of Branches grows | none yet |
-| [concurrent-commits](batch-3/concurrent-commits/) | workspace | speed | Commit time when K Workspaces on K Branches commit at once | none yet |
-| [history-depth](batch-3/history-depth/) | workspace | speed | Mount and Commit time as a Branch's history grows | none yet |
-| [repeat-cycles](batch-3/repeat-cycles/) | workspace | speed | per-cycle time over 20 cycles, one Workspace per call against one kept open | none yet |
+| [compact](fs-storage/compact/) | storage | storage | Store bytes won back by store compact after Branches are removed | none yet |
+| [compression](fs-storage/compression/) | storage | storage | Store bytes by data type, and per small file | none yet |
+| [dedupe](fs-storage/dedupe/) | storage | storage | Store bytes for copies and shared dependencies | none yet |
+| [deltas](fs-storage/deltas/) | storage | storage | Store bytes for edits, by how the file is saved | none yet |
+| [history-growth](fs-storage/history-growth/) | storage | storage | Store bytes as edit history and Branches grow | none yet |
 
-## batch-4 — fs-storage
+## fs-workspace-lifecycle
 
-[batch-4/](batch-4/) · spec [#27](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/27)
-
-| Benchmark | Group | Measures | What it measures | Latest run |
-| --- | --- | --- | --- | --- |
-| [compact](batch-4/compact/) | storage | storage | Store bytes won back by store compact after Branches are removed | none yet |
-| [compression](batch-4/compression/) | storage | storage | Store bytes by data type, and per small file | none yet |
-| [dedupe](batch-4/dedupe/) | storage | storage | Store bytes for copies and shared dependencies | none yet |
-| [deltas](batch-4/deltas/) | storage | storage | Store bytes for edits, by how the file is saved | none yet |
-| [history-growth](batch-4/history-growth/) | storage | storage | Store bytes as edit history and Branches grow | none yet |
-
-## batch-5 — fs-store-calls
-
-[batch-5/](batch-5/) · spec [#28](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/28)
+[fs-workspace-lifecycle/](fs-workspace-lifecycle/) · spec [layerfs-project#220](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/220)
 
 | Benchmark | Group | Measures | What it measures | Latest run |
 | --- | --- | --- | --- | --- |
-| [branch-calls](batch-5/branch-calls/) | file-calls | speed | branch fork, get, publish, list and remove time as the number of Branches grows | none yet |
-| [file-reads](batch-5/file-reads/) | file-calls | speed | file read, stat, list, glob and grep time without a Workspace | none yet |
-| [file-writes](batch-5/file-writes/) | file-calls | speed | file write, edit, rm, mkdir, mv, cp and apply time, one Commit each | none yet |
-| [history-reads](batch-5/history-reads/) | file-calls | speed | commit list, get and diff, file history, read --at and blame time as history grows | none yet |
+| [branch-count](fs-workspace-lifecycle/branch-count/) | workspace | speed | Mount and Commit time as the number of Branches grows | none yet |
+| [concurrent-commits](fs-workspace-lifecycle/concurrent-commits/) | workspace | speed | Commit time when K Workspaces on K Branches commit at once | none yet |
+| [history-depth](fs-workspace-lifecycle/history-depth/) | workspace | speed | Mount and Commit time as a Branch's history grows | none yet |
+| [repeat-cycles](fs-workspace-lifecycle/repeat-cycles/) | workspace | speed | per-cycle time over 20 cycles, one Workspace per call against one kept open | none yet |
+
+## fs-store-calls
+
+[fs-store-calls/](fs-store-calls/) · spec [layerfs-project#222](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/222)
+
+| Benchmark | Group | Measures | What it measures | Latest run |
+| --- | --- | --- | --- | --- |
+| [branch-calls](fs-store-calls/branch-calls/) | file-calls | speed | branch fork, get, publish, list and remove time as the number of Branches grows | none yet |
+| [file-reads](fs-store-calls/file-reads/) | file-calls | speed | file read, stat, list, glob and grep time without a Workspace | none yet |
+| [file-writes](fs-store-calls/file-writes/) | file-calls | speed | file write, edit, rm, mkdir, mv, cp and apply time, one Commit each | none yet |
+| [history-reads](fs-store-calls/history-reads/) | file-calls | speed | commit list, get and diff, file history, read --at and blame time as history grows | none yet |
+
+## fs-basic
+
+[fs-basic/](fs-basic/) · spec [layerfs-project#223](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/223)
+
+| Benchmark | Group | Measures | What it measures | Latest run |
+| --- | --- | --- | --- | --- |
+| [fio](fs-basic/fio/) | workspace | speed | sequential and random file I/O time | none yet |
+| [mdtest](fs-basic/mdtest/) | workspace | speed | create, stat and remove time for 512 empty files or directories | none yet |
+| [smallfile](fs-basic/smallfile/) | workspace | speed | two-worker small-file create, read, stat, rename and delete time | none yet |
 <!-- index:end -->
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `batch-1/` … `batch-5/` | one folder per batch, holding one folder per suite: README, then `AGENTS.md`, `src/` and `tests/` once written |
+| `fs-workspace-one-shot/` … `fs-basic/` | one folder per batch, holding one folder per suite: README, then `AGENTS.md`, `src/` and `tests/` once written |
 | [shared/](shared/) | the runner every suite uses (not written yet) |
 | [image/](image/) | the one Sandbox image, `layerfs-bench:v2`; build it from this repository's remote (see its Dockerfile) |
 | [tools/](tools/) | the index script and repository checks |

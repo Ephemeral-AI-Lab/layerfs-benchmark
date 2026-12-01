@@ -1,5 +1,5 @@
 # The one image of the LayerFS 2.0 benchmark campaign (#29): the root of every
-# Sandbox in batches 1-4. Everything is fetched at a pinned commit while it
+# Sandbox in every Workspace batch. Everything is fetched at a pinned commit while it
 # builds, so build it straight from this repository's remote:
 #
 #   docker buildx build --platform linux/arm64 --load -t layerfs-bench:v2 \
@@ -36,7 +36,7 @@ RUN set -eux; \
     fetch pallets/click "$BENCH/data/click" 934813e4d421071a1b3db3973c02fe2721359a6e; \
     cd / && rm -rf /src
 
-# S1's dependency tree (batch 4): installed from the committed lockfile.
+# S1's dependency tree (fs-storage): installed from the committed lockfile.
 COPY s1/package.json s1/package-lock.json $BENCH/data/s1/
 RUN cd "$BENCH/data/s1" \
  && npm ci --ignore-scripts --no-audit --no-fund \

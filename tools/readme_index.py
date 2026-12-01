@@ -1,10 +1,11 @@
 """Builds the benchmark indexes from the published reports.
 
-Benchmarks live in batch folders, `batch-<n>/<benchmark>/`: any top-level
-folder with a README.md except the ones in `NOT_SETS`. A batch's README.md
-starts with `# batch-<n> — <name>` and one line saying what it covers, and may
-name its spec as `Spec: [#<issue>](<url>)`. Each benchmark's README.md starts
-with
+Benchmarks live in batch folders, `<batch>/<benchmark>/`, each named for its
+batch (fs-basic, fs-storage, …): any top-level folder with a README.md except
+the ones in `NOT_SETS`. A batch's README.md starts with `# <batch>` (its folder
+name), then `> run order: <n>`, then one line saying what it covers, and may
+name its spec as `Spec: [<label>](<url>)`. The contents table lists batches by
+run order. Each benchmark's README.md starts with
 
     # <name> — <what it measures>
     > group: <workspace|storage|file-calls> · measures: <speed|storage>
@@ -36,8 +37,9 @@ import sys
 from pathlib import Path
 
 GROUPS = ("workspace", "storage", "file-calls")
-SET_TITLE = re.compile(r"^# (\S+) — (.+)$")
-SPEC = re.compile(r"Spec: (\[#\d+\]\([^)]+\))")
+SET_TITLE = re.compile(r"^# (\S+)$")
+RUN_ORDER = re.compile(r"^> run order: (\d+)$")
+SPEC = re.compile(r"Spec: (\[[^\]]+\]\([^)]+\))")
 NOT_SETS = {"shared", "result", "tools", "image"}
 MEASURES = ("speed", "storage")
 HEADER = re.compile(r"^> group: (\S+) · measures: (.+)$")
@@ -137,27 +139,27 @@ def latest(items):
 
 
 def set_folders(root):
-    """Top-level folders holding benchmarks: each has a README.md; batch-2 before batch-10."""
+    """Top-level folders holding benchmarks: each has a README.md."""
     return sorted(
-        (d for d in root.iterdir()
-         if d.is_dir() and not d.name.startswith(".") and d.name not in NOT_SETS and (d / "README.md").is_file()),
-        key=lambda d: [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", d.name)],
+        d for d in root.iterdir()
+        if d.is_dir() and not d.name.startswith(".") and d.name not in NOT_SETS and (d / "README.md").is_file()
     )
 
 
 def batches(root):
-    """`[{folder, name, about, spec}]` from each batch folder's README, in folder order."""
+    """`[{folder, order, about, spec}]` from each batch folder's README, by run order then name."""
     found = []
     for folder in set_folders(root):
         readme = folder / "README.md"
         text = readme.read_text()
         lines = [line for line in text.splitlines() if line.strip()]
         title = SET_TITLE.match(lines[0]) if lines else None
-        if not title or title.group(1) != folder.name or len(lines) < 2:
-            raise IndexProblem(f"{readme}: needs '# {folder.name} — <name>' then one line saying what it covers")
+        order = RUN_ORDER.match(lines[1]) if len(lines) > 1 else None
+        if not title or title.group(1) != folder.name or not order or len(lines) < 3:
+            raise IndexProblem(f"{readme}: needs '# {folder.name}', '> run order: <n>', then one line saying what it covers")
         spec = SPEC.search(text)
-        found.append({"folder": folder.name, "name": title.group(2), "about": lines[1], "spec": spec.group(1) if spec else "—"})
-    return found
+        found.append({"folder": folder.name, "order": int(order.group(1)), "about": lines[2], "spec": spec.group(1) if spec else "—"})
+    return sorted(found, key=lambda b: (b["order"], b["folder"]))
 
 
 def anchor(heading):
@@ -166,16 +168,16 @@ def anchor(heading):
 
 
 def root_block(found, all_runs, batch_list):
-    toc = ["| Batch | Name | What it covers | Spec | Suites |", "| --- | --- | --- | --- | --- |"]
+    toc = ["| Order | Batch | What it covers | Spec | Suites |", "| --- | --- | --- | --- | --- |"]
     tables = []
     for batch in batch_list:
-        folder, heading = batch["folder"], f"{batch['folder']} — {batch['name']}"
+        folder = batch["folder"]
         names = [n for n, b in found.items() if b["batch"] == folder]
         suites = ", ".join(f"[{n}]({found[n]['path']}/)" for n in names) or "—"
-        toc.append(f"| [{folder}](#{anchor(heading)}) | {batch['name']} | {batch['about']} | {batch['spec']} | {suites} |")
+        toc.append(f"| {batch['order']} | [{folder}](#{anchor(folder)}) | {batch['about']} | {batch['spec']} | {suites} |")
         if not names:
             continue
-        tables += [f"## {heading}", "", f"[{folder}/]({folder}/) · spec {batch['spec']}", "",
+        tables += [f"## {folder}", "", f"[{folder}/]({folder}/) · spec {batch['spec']}", "",
                    "| Benchmark | Group | Measures | What it measures | Latest run |", "| --- | --- | --- | --- | --- |"]
         for name in names:
             b, last = found[name], latest(all_runs.get(name, []))

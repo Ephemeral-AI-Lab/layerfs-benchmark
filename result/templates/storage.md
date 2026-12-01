@@ -1,6 +1,6 @@
 # <suite> — <date>
 
-> template: Storage (batch 4). Copy to `result/<date>/<suite>/<full LayerFS commit>/report.md`,
+> template: Storage (fs-storage). Copy to `result/<date>/<suite>/<full LayerFS commit>/report.md`,
 > fill every `<…>`, delete the sections marked for other suites and this note.
 
 **<Outcome: e.g. "16 of 16 rows ran; none failed.">**
@@ -11,7 +11,7 @@ Nothing is timed. Bytes come from `store get --with stats` and `commit list --de
 
 | Item | Value |
 | --- | --- |
-| Suite | batch-<n> <batch name> / `<suite>`, spec [#<issue>](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/<issue>) |
+| Suite | `<batch>` / `<suite>`, spec [layerfs-project#<issue>](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/<issue>) |
 | LayerFS | `<full commit>`; CLI `<sha256>`, daemon `<sha256>`, bundle `<sha256>`; `<release or debug>` build |
 | Image | `layerfs-bench:v2`, Id `<sha256:…>`, recipe at `<layerfs-benchmark commit>` |
 | Machine | built-in `docker`, 8 CPUs / 8 GB |
