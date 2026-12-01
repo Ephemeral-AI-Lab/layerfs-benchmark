@@ -1,4 +1,4 @@
-# file-calls — file read, write, edit, grep, glob, list and stat time
+# file-reads — file read, stat, list, glob and grep time without a Workspace
 > group: file-calls · measures: speed
 
 **Not written yet.** Write it from scratch from its batch issue; nothing in
@@ -8,7 +8,7 @@
 | --- | --- |
 | Spec | [#28](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/28) (cases and commands) |
 | Campaign rules | [#29](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/29) |
-| Cases | not specified yet |
+| Cases | FR1–FR6 (10 rows) |
 | Image | `layerfs-bench:v2` ([image/](../../image/)) |
 | Runner | [shared/](../../shared/) |
 

@@ -1,4 +1,4 @@
-# branch-calls — branch fork, publish, list and remove time as the number of Branches grows
+# branch-calls — branch fork, get, publish, list and remove time as the number of Branches grows
 > group: file-calls · measures: speed
 
 **Not written yet.** Write it from scratch from its batch issue; nothing in
@@ -8,7 +8,7 @@
 | --- | --- |
 | Spec | [#28](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/28) (cases and commands) |
 | Campaign rules | [#29](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/29) |
-| Cases | B1, B3, B5, B6 × N = 1, 100, 1,000 (12 rows) |
+| Cases | B1, B3, B5, B6, B7 × N = 1, 100, 1,000 (15 rows) |
 | Image | `layerfs-bench:v2` ([image/](../../image/)) |
 | Runner | [shared/](../../shared/) |
 

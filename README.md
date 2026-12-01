@@ -26,7 +26,7 @@ unless a report says otherwise.
 | [batch-2](#batch-2--fs-workspace-one-shot) | fs-workspace-one-shot | Speed with one Workspace per row (mount, Exec, Commit, unmount) on starting states that are cheap to build: edits on large files, trees of tiny files, Git, directory operations. | [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24) | [directory-ops](batch-2/directory-ops/), [git-status](batch-2/git-status/), [large-file-edit](batch-2/large-file-edit/), [tiny-files-read](batch-2/tiny-files-read/), [tiny-files-write](batch-2/tiny-files-write/) |
 | [batch-3](#batch-3--fs-workspace-lifecycle) | fs-workspace-lifecycle | Speed of Workspaces over time: Mount and Commit as history and Branch count grow, repeated cycles, and Workspaces committing at once. | [#26](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/26) | [branch-count](batch-3/branch-count/), [concurrent-commits](batch-3/concurrent-commits/), [history-depth](batch-3/history-depth/), [repeat-cycles](batch-3/repeat-cycles/) |
 | [batch-4](#batch-4--fs-storage) | fs-storage | Store bytes: deduplication, deltas, compression, history growth and bytes won back by `store compact`. | [#27](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/27) | [compact](batch-4/compact/), [compression](batch-4/compression/), [dedupe](batch-4/dedupe/), [deltas](batch-4/deltas/), [history-growth](batch-4/history-growth/) |
-| [batch-5](#batch-5--fs-store-calls) | fs-store-calls | Speed of Store calls with no Sandbox or mount (`file`, `commit`, `branch`) as history and Branch count grow. | [#28](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/28) | [branch-calls](batch-5/branch-calls/), [file-calls](batch-5/file-calls/), [history-reads](batch-5/history-reads/) |
+| [batch-5](#batch-5--fs-store-calls) | fs-store-calls | Speed of calls on a project with no Sandbox or mount: `commit`, `branch` and `file` reads and writes, as history, Branch count and tree size grow. | [#28](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/28) | [branch-calls](batch-5/branch-calls/), [file-reads](batch-5/file-reads/), [file-writes](batch-5/file-writes/), [history-reads](batch-5/history-reads/) |
 
 ## batch-1 — fs-basic
 
@@ -79,9 +79,10 @@ unless a report says otherwise.
 
 | Benchmark | Group | Measures | What it measures | Latest run |
 | --- | --- | --- | --- | --- |
-| [branch-calls](batch-5/branch-calls/) | file-calls | speed | branch fork, publish, list and remove time as the number of Branches grows | none yet |
-| [file-calls](batch-5/file-calls/) | file-calls | speed | file read, write, edit, grep, glob, list and stat time | none yet |
-| [history-reads](batch-5/history-reads/) | file-calls | speed | commit list, commit diff, file history and file read --at time as history grows | none yet |
+| [branch-calls](batch-5/branch-calls/) | file-calls | speed | branch fork, get, publish, list and remove time as the number of Branches grows | none yet |
+| [file-reads](batch-5/file-reads/) | file-calls | speed | file read, stat, list, glob and grep time without a Workspace | none yet |
+| [file-writes](batch-5/file-writes/) | file-calls | speed | file write, edit, rm, mkdir, mv, cp and apply time, one Commit each | none yet |
+| [history-reads](batch-5/history-reads/) | file-calls | speed | commit list, get and diff, file history, read --at and blame time as history grows | none yet |
 <!-- index:end -->
 
 ## Layout
