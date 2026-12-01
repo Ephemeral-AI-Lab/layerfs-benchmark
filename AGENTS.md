@@ -7,11 +7,12 @@ These rules apply to every benchmark. Read the selected benchmark's own
 Preserve unrelated work. Archived benchmarks and their tests are versioned under
 `.archive/`; leave their contents unread and frozen unless explicitly assigned.
 
-**Filesystem benchmarks start from scratch** (owner, 2026-12-02). The suites
-and shared runner that ran before LayerFS 2.0 are archived in
-`.archive/filesystem-2026-12-02/`. Write new suites from their batch issue
-under [#29](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/29);
-do not copy, import or read the archived code.
+**Start from scratch** (owner, 2026-12-02). Everything that existed before,
+suites, runner and reports, is archived in `.archive/2026-12-02/`. Write each
+suite and the runner new from its batch issue under
+[#29](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/29); do
+not copy, import or read the archived code. Every Sandbox runs the one image,
+`layerfs-bench:v2`, built from [image/](image/).
 
 ## LayerFS CLI
 

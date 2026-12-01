@@ -1,54 +1,73 @@
 # layerfs-benchmark
 
-Benchmarks for [LayerFS](https://github.com/Ephemeral-AI-Lab/layerfs), each
-with its latest published run. Read [AGENTS.md](AGENTS.md) before running any
-of them.
+Benchmarks for [LayerFS](https://github.com/Ephemeral-AI-Lab/layerfs) 2.0.
+Read [AGENTS.md](AGENTS.md) before running any of them.
 
-Each benchmark belongs to one **group** and lists what it **measures**:
-`correctness` (behaves as it should, PASS/FAIL), `speed` (operation times),
-`storage` (bytes stored per byte written) or `recovery` (survives failures
-and restores intact). Speed timings are diagnostic unless a report says
-otherwise. A benchmark's README has its setup and every past run.
+**Starting from scratch** (2026-12-02). Everything that existed before is
+archived, unchanged, in `.archive/2026-12-02/`. This repository now holds one
+image, one empty folder per suite, and the index script. Each suite is written
+new from its batch issue; the campaign, its rules and its image are in
+[#29](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/29).
 
-**The filesystem benchmarks are being rebuilt from scratch for LayerFS 2.0**
-([#29](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/29)). The
-earlier suites and their shared runner are archived in
-`.archive/filesystem-2026-12-02/`; their published reports stay in `result/`.
-Start a new suite from its batch issue, not from the archive.
+| Batch | Issue | Suites |
+| --- | --- | --- |
+| 2: Workspace correctness and operations | [#24](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/24) | pjdfstest, fsx, fsstress, smallfile, mdtest, fio, ws-ops |
+| 3: Workspace scale and lifecycle | [#26](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/26) | ws-scale, ws-lifecycle, ws-agent |
+| 4: Store bytes | [#27](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/27) | fs-storage-micro, fs-storage-history, store-reclaim |
+| later: file calls | [#28](https://github.com/Ephemeral-AI-Lab/layerfs-benchmark/issues/28) | file-ops |
+
+Each benchmark belongs to one **group** (`workspace`, `storage` or
+`file-calls`) and lists what it **measures**: `correctness` (PASS/FAIL),
+`speed` (operation times), `storage` (bytes stored) or `recovery`. Speed
+timings are diagnostic unless a report says otherwise.
 
 <!-- index:begin -->
-## Transfer
+## Workspace
 
-Connect: moving Stores between a home and a bucket.
-
-| Benchmark | Measures | What it checks | Latest run |
-| --- | --- | --- | --- |
-| [backup-verify](backup-verify/) | correctness, recovery | backup and restore on MinIO and R2 under failures | 2026-11-06 · `7691ac20` · Outcome: PASS on MinIO, 51 of 51 checks: schema v2 Stores round-trip, and a schema v1 backup is refused at open until migrated · [report](result/2026-11-06/backup-verify/7691ac20b0a8c8b741dd2b701e7aa77b63aaa8a3/report.md) |
-| [store-transfer](store-transfer/) | correctness, recovery, speed | moving a SQLite Store between a home and a machine | 2026-11-08 · `ab4c1a47` · Outcome: PASS on every Store-transfer route, refusal, recovery path and the guide at layerfs `ab4c1a4712` (Ephemeral-AI-Lab/layerfs#617, merged into `layerfs_v2_0_0` as `716197c499` with the same tree), and every Apple Container pull now succeeds on its first attempt · [report](result/2026-11-08/store-transfer/ab4c1a4712ec0e4d032a2ac341638053a02e2c91/report.md) |
-
-## Qualification
-
-Doctor and API route checks against a real home.
+A mounted Workspace: correctness, file operations, Mount, Exec and Commit.
 
 | Benchmark | Measures | What it checks | Latest run |
 | --- | --- | --- | --- |
-| [doctor-integration](doctor-integration/) | correctness | backend correctness qualification | 2026-11-08 · `89c4e528` · Outcome: PASS for Doctor integration on the current v2 target · [report](result/2026-11-08/doctor-integration/89c4e5282883af343116cd7a362902f369f8c5a1/report.md) |
-| [doctor-postgresql](doctor-postgresql/) | correctness | PostgreSQL Doctor backend qualification | 2026-11-08 · `c011512b` · PASS: 27 PostgreSQL Doctor backend tests passed against actual owned PostgreSQL 17.11 primary/physical-standby fixtures, including TLS, corruption, privileges and cancellation · [report](result/2026-11-08/doctor-postgresql/c011512bc129803215e33d0b7f93ac1becccc68a/report.md) |
-| [doctor-runtime](doctor-runtime/) | correctness | real Doctor runtime and S3 qualification | 2026-11-08 · `6b964078` · PASS — B6 Doctor expectations passed, including the integrated Linux worker and full/quick SQLite routes; an independent native NFS teardown failure remains preserved in issue #136 · [report](result/2026-11-08/doctor-runtime/6b9640783c4652b7ad662d9610ab8a89670a7d85/report.md) |
-| [sdk-branch-file](sdk-branch-file/) | correctness | saved branch/file API route conformance | 2026-11-08 · `91a59406` · PASS: all 101 CLI-only qualification operations and 588 separate product front-end outcomes passed on final source across native SQLite, native PostgreSQL and worker SQLite · [report](result/2026-11-08/sdk-branch-file/91a5940605576322255a722663a6b956acd0b1c5/report.md) |
+| [fio](fio/) | speed | sequential and random file I/O | none yet |
+| [fsstress](fsstress/) | correctness | random concurrent file operations | none yet |
+| [fsx](fsx/) | correctness | random file reads, writes and truncates checked by fsx | none yet |
+| [mdtest](mdtest/) | speed | create, stat and remove 512 empty files or directories | none yet |
+| [pjdfstest](pjdfstest/) | correctness | POSIX file semantics through a Workspace, non-root subset | none yet |
+| [smallfile](smallfile/) | speed | two-worker small-file create, read, stat, rename and delete | none yet |
+| [ws-agent](ws-agent/) | speed | one agent task on a real repository in a Workspace | none yet |
+| [ws-lifecycle](ws-lifecycle/) | speed, correctness | repeated and concurrent Workspaces | none yet |
+| [ws-ops](ws-ops/) | speed, storage | small edits on large files, many tiny files, renames and deletes | none yet |
+| [ws-scale](ws-scale/) | speed | Mount and Commit as history and Branch count grow | none yet |
+
+## Storage
+
+Store bytes: deduplication, compression, history shape and reclamation.
+
+| Benchmark | Measures | What it checks | Latest run |
+| --- | --- | --- | --- |
+| [fs-storage-history](fs-storage-history/) | storage | Store bytes by history shape on the generated tree | none yet |
+| [fs-storage-micro](fs-storage-micro/) | storage | Store bytes for one storage technique per case | none yet |
+| [store-reclaim](store-reclaim/) | storage, speed | bytes won back by store compact | none yet |
+
+## File calls
+
+Store calls with no Sandbox or mount: file, commit and branch.
+
+| Benchmark | Measures | What it checks | Latest run |
+| --- | --- | --- | --- |
+| [file-ops](file-ops/) | speed | Store calls with no Sandbox or mount, at scale | none yet |
 <!-- index:end -->
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `<benchmark>/` | one benchmark: README, harness, cases |
-| [image/](image/) | the campaign's one Sandbox image, `layerfs-bench:v2`: build it from the remote (see its Dockerfile) |
+| `<suite>/` | one suite: README, then `AGENTS.md`, `src/` and `tests/` once written |
+| [shared/](shared/) | the runner every suite uses (not written yet) |
+| [image/](image/) | the one Sandbox image, `layerfs-bench:v2`; build it from this repository's remote (see its Dockerfile) |
 | [tools/](tools/) | the index script and repository checks |
-| [result/](result/README.md) | published reports, `result/<date>/<benchmark>/<full LayerFS commit>/report.md`, and the rules for them |
-| `.archive/filesystem-2026-12-02/` | the filesystem suites and their shared runner before the 2.0 rebuild; frozen |
-| `.archive/` (other folders) | retired suites and released data from before 2026-11-06; frozen |
-| `fs-bench-pro/` | frozen and broken (owner, 2026-10-18); not indexed |
+| [result/](result/README.md) | published reports, `result/<date>/<suite>/<full LayerFS commit>/report.md`, and the rules for them |
+| `.archive/` | everything before 2026-12-02; frozen, not a starting point |
 
-The tables above are generated. After publishing a report, run
+The index above is generated. After publishing a report, run
 `python3 tools/readme_index.py`; `--check` reports stale tables.

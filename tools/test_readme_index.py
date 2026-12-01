@@ -22,7 +22,7 @@ class Index(unittest.TestCase):
         self.root = Path(tempfile.mkdtemp())
         write(self.root / "README.md", "# repo\n\n<!-- index:begin -->\n<!-- index:end -->\n")
         write(self.root / "aa/README.md", "# aa — reads files\n> group: workspace · measures: speed, storage\n\n## Past runs\n\n<!-- runs:begin -->\n<!-- runs:end -->\n")
-        write(self.root / "bb/README.md", "# bb — moves Stores\n> group: transfer · measures: recovery\n\n<!-- runs:begin -->\n<!-- runs:end -->\n")
+        write(self.root / "bb/README.md", "# bb — moves Stores\n> group: storage · measures: recovery\n\n<!-- runs:begin -->\n<!-- runs:end -->\n")
         sha_old, sha_new = "1" * 40, "2" * 40
         write(self.root / f"result/2026-01-01/aa/{sha_old}/report.md", "# aa\n\n**Diagnostic terminal: PASS.** rest\n")
         write(self.root / f"result/2026-02-01/aa/{sha_old}/report.md", "# aa\n\n**Superseded by the [newer](../x/report.md).** old\n")
@@ -32,7 +32,7 @@ class Index(unittest.TestCase):
         self.assertEqual(readme_index.main(["--root", str(self.root)]), 0)
         index = (self.root / "README.md").read_text()
         self.assertIn("## Workspace", index)
-        self.assertIn("## Transfer", index)
+        self.assertIn("## Storage", index)
         self.assertIn("| [aa](aa/) | speed, storage | reads files | 2026-02-01 · `22222222` · Outcome: PASS on both ·", index)
         self.assertIn("| [bb](bb/) | recovery | moves Stores | none yet |", index)
         runs = (self.root / "aa/README.md").read_text()
@@ -86,7 +86,7 @@ class Index(unittest.TestCase):
         self.assertEqual(readme_index.main(["--root", str(self.root), "--check"]), 1)
 
     def test_an_unknown_measure_is_refused(self):
-        write(self.root / "bb/README.md", "# bb — moves\n> group: transfer · measures: vibes\n<!-- runs:begin -->\n<!-- runs:end -->\n")
+        write(self.root / "bb/README.md", "# bb — moves\n> group: storage · measures: vibes\n<!-- runs:begin -->\n<!-- runs:end -->\n")
         self.assertEqual(readme_index.main(["--root", str(self.root)]), 2)
 
     def test_a_report_without_a_readme_header_is_refused(self):

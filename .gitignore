@@ -13,13 +13,5 @@ __pycache__/
 .env.local
 .env.*.local
 
-# backup-verify: the pinned CLI binary and local receipts
-backup-verify/bin/
-backup-verify/receipts/
-
-# store-transfer: the pinned CLI/daemon and local receipts
-store-transfer/bin/
-store-transfer/receipts/
-
-# SDK saved branch/file qualification receipts
-sdk-branch-file/receipts/
+# Suite receipts and logs stay local
+*/receipts/

@@ -10,9 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 # removed for good (owner, 2026-12-02). Spelled in parts so this file does not
 # name it.
 RETIRED_NAMES = ("LAYERFS_CONSTRUCTION" + "_WORKERS",)
-# Records of past runs keep what they recorded: published results, the archive,
-# the frozen fs-bench-pro and the dated comparison run folders.
-FROZEN = re.compile(r"^(?:result/|\.archive/|fs-bench-pro/|comparision/[^/]+/[^/]*\d{4}-\d{2}-\d{2}[^/]*/)")
+# Records of past runs keep what they recorded: everything in .archive/.
+FROZEN = re.compile(r"^\.archive/")
 
 
 def retired_name_hits(path, source):
@@ -24,13 +23,11 @@ def retired_name_hits(path, source):
 class RetiredNameTests(unittest.TestCase):
     def test_frozen_records_are_the_only_exception(self):
         source = "ok\n" + RETIRED_NAMES[0] + "=1\n"
-        for path in ("shared/src/runner.py", "AGENTS.md", "comparision/ovnfs/harness/compare.py"):
+        for path in ("shared/src/runner.py", "AGENTS.md", "result/2026-12-10/fio/x/report.md"):
             self.assertEqual(retired_name_hits(path, source), [2])
         for path in (
-            "result/2026-11-06/fio/x/report.md",
             ".archive/a.py",
-            "fs-bench-pro/src/run.py",
-            "comparision/ovnfs/rerun-2026-11-08-cold/harness/run.sh",
+            ".archive/2026-12-02/result/2026-11-06/fio/x/report.md",
         ):
             self.assertEqual(retired_name_hits(path, source), [])
 
