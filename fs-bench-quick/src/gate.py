@@ -194,7 +194,6 @@ def cli_env(ident_dir):
         os.environ,
         LAYERFS_HOME=str(ident_dir / "home"),
         XDG_CACHE_HOME=str(ident_dir / "xdg"),
-        LAYERFS_CONSTRUCTION_WORKERS="1",
     )
 
 

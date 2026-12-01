@@ -111,7 +111,6 @@ class Case:
             "--network", network or self.network,
             "--env-file", self.cli_env, *self.proxy_flags,
             "-e", f"LAYERFS_HOME=/scratch/{self.tag}/{home}",
-            "-e", "LAYERFS_CONSTRUCTION_WORKERS=1",
             "--mount", f"type=volume,src={self.volume},dst=/scratch",
             "--mount", f"type=bind,src={self.args.cli},dst=/cli,readonly",
             "--mount", f"type=bind,src={HERE},dst=/bv,readonly",

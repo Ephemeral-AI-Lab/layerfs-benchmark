@@ -173,7 +173,6 @@ class LifecycleTests(unittest.TestCase):
             saved = json.loads(self.campaign.path.read_text())
             self.assertIsNotNone(saved["rows"][self.selection["id"]]["pending"])
             self.assertEqual(kwargs["env"]["LAYERFS_HOME"], self.config["home"])
-            self.assertEqual(kwargs["env"]["LAYERFS_CONSTRUCTION_WORKERS"], "1")
             self.assertEqual(argv[0], self.config["cli"])
             return result()
 

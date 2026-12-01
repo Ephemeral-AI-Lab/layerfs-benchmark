@@ -90,7 +90,7 @@ speed claims.
 ## Shared rules
 
 - Public `layerfs` CLI only, with an absolute path. Pin the `layerfs_v2_0_0` source SHA and the matched CLI, daemon and Linux bundle.
-- Private `LAYERFS_HOME` and `LAYERFS_CONSTRUCTION_WORKERS=1`. Invoke with argument arrays, and check both the CLI exit and the Exec `exit_code`.
+- Private `LAYERFS_HOME`. Invoke with argument arrays, and check both the CLI exit and the Exec `exit_code`.
 - No SDK, no direct Store SQL, no manual deletion of runtime state, and no automatic retry or replay.
 - **One fresh Store per row.** `project remove` frees nothing and 2.0 has no GC.
 - **Failed or uncertain Commits.** A failed or uncertain Commit can leave orphan packs. The row is FAIL and kept.

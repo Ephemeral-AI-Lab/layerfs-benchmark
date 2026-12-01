@@ -170,7 +170,7 @@ def render(state, config, notes="", cleanup="UNKNOWN"):
         f"| CLI / daemon (macOS, release) | `{artifacts.get('cli_sha256')}` / `{artifacts.get('daemon_sha256')}` |",
         f"| Linux bundle seal | `{artifacts.get('linux_bundle_sha256')}` |",
         f"| Sandbox image | `{artifacts.get('sandbox_image')}` (FROM runtime `{artifacts.get('base_image')}`) |",
-        f"| Machine | Docker (`{config['machines']['docker']['name']}`), private `LAYERFS_HOME`, `LAYERFS_CONSTRUCTION_WORKERS=1` |",
+        f"| Machine | Docker (`{config['machines']['docker']['name']}`), private `LAYERFS_HOME` |",
         f"| PostgreSQL | {config.get('postgresql', {}).get('server_image', '—')}; one pre-created empty database per row; `--synchronous-commit off` |",
         f"| Workload | `{cases.WORKLOAD_VERSION}`, generator `image/gen.py` SHA-256 `{cases.GEN_SHA256}` |",
         f"| Pins | `src/pins.json` SHA-256 `{cases.REFERENCES_PIN}` (oracles and references) |",

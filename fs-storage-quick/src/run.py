@@ -77,8 +77,7 @@ def preflight(config, selected):
             url = config.get("postgresql", {}).get("databases", {}).get(db_key(case, backend, repeat))
             if backend == "postgresql" and (not url or not storage.safe_database_url(url)):
                 problems.append(f"no password-free database URL for {db_key(case, backend, repeat)}")
-    env = dict(os.environ, **config.get("environment", {}), LAYERFS_HOME=config["home"],
-               LAYERFS_CONSTRUCTION_WORKERS="1")
+    env = dict(os.environ, **config.get("environment", {}), LAYERFS_HOME=config["home"])
     got = measure.run_command([config["cli"], "machine", "get", config["machines"]["docker"]["name"]],
                               measure.Deadline.after(30), env=env)
     try:

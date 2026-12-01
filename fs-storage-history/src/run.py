@@ -60,8 +60,7 @@ def preflight(config):
         base.check_pins(state.summary())
     except SystemExit as error:
         problems.append(str(error))
-    env = dict(os.environ, **config.get("environment", {}), LAYERFS_HOME=config["home"],
-               LAYERFS_CONSTRUCTION_WORKERS="1")
+    env = dict(os.environ, **config.get("environment", {}), LAYERFS_HOME=config["home"])
     got = measure.run_command([config["cli"], "machine", "get", "docker"],
                               measure.Deadline.after(30), env=env)
     try:

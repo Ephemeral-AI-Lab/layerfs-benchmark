@@ -24,7 +24,7 @@ selected source's applicable instructions and check command grammar with
 | Unmount | `layerfs workspace unmount <ws>` |
 | Destroy/close | `layerfs sandbox close <sandbox>` |
 
-Use a private `LAYERFS_HOME` and `LAYERFS_CONSTRUCTION_WORKERS=1`. Parse the
+Use a private `LAYERFS_HOME`. Parse the
 mount result's `ws` identifier; do not pass its filesystem `path` as the ID.
 Invoke the CLI with argument arrays, quote the Exec command correctly, and check
 both the CLI exit and workload `exit_code`. JSON is the default output.

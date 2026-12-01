@@ -90,7 +90,7 @@ def up(state):
     data["ssl"] = sql(primary, "SHOW ssl")
     save(state, data)
     url = f"postgresql://postgres:{data['password']}@127.0.0.1:{ports[0]}/postgres?sslmode=disable"
-    env = {"LAYERFS_TEST_POSTGRES_URL": url, "LAYERFS_TEST_POSTGRES_REPLICA_URL": url.replace(f":{ports[0]}/", f":{ports[1]}/"), "LAYERFS_TEST_POSTGRES_MISSING_URL": url.replace("/postgres?", "/doctor_missing?"), "LAYERFS_TEST_POSTGRES_PASSWORD": data["password"], "LAYERFS_TEST_EXPECT_AMCHECK": "1", "LAYERFS_CONSTRUCTION_WORKERS": "1", "LAYERFS_TEST_DOCTOR_PG_DISPOSABLE_CONTAINER": primary}
+    env = {"LAYERFS_TEST_POSTGRES_URL": url, "LAYERFS_TEST_POSTGRES_REPLICA_URL": url.replace(f":{ports[0]}/", f":{ports[1]}/"), "LAYERFS_TEST_POSTGRES_MISSING_URL": url.replace("/postgres?", "/doctor_missing?"), "LAYERFS_TEST_POSTGRES_PASSWORD": data["password"], "LAYERFS_TEST_EXPECT_AMCHECK": "1", "LAYERFS_TEST_DOCTOR_PG_DISPOSABLE_CONTAINER": primary}
     with os.fdopen(os.open(state / "environment.json", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as output:
         output.write(json.dumps(env, indent=2) + "\n")
     (state / "environment.json").chmod(0o600)

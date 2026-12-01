@@ -62,7 +62,7 @@ Docker: diagnostics, not qualified performance claims.
 | Version | `layerfs_v2_0_0` @ `b4fa173e401fc87af6610c151225096288e4ba57` | `stencil-hq/ovnfs` @ `cdb3fb6b880604ba1c57c28db15304f4c5525ab3` |
 | Build | release CLI sha256 `69d320f8…a9348`; sealed Linux bundle, seal `a8c8daf3…2d37` (toolchain 1.85.1) | `CGO_ENABLED=0 go build`, go1.27.3, linux/arm64 ([harness/ovnfs.Dockerfile](harness/ovnfs.Dockerfile)) |
 | Where it ran | public CLI on macOS → Docker machine worker + Sandbox (image `fsh-cmp-layerfs:b4fa173e`) | daemon + FUSE in one container (`fsh-cmp-ovnfs:cdb3fb6`) on the same Docker engine |
-| Persistence | SQLite Store, Disposable profile; `LAYERFS_CONSTRUCTION_WORKERS=1` | state directory on an ext4 Docker volume (no reflinks) |
+| Persistence | SQLite Store, Disposable profile | state directory on an ext4 Docker volume (no reflinks) |
 | Limits | worker and Sandbox without CPU/memory limits | container without limits (Docker VM: 8 CPUs, 8 GB) |
 
 **Workload.** The [fs-storage-history](../../fs-storage-history/README.md) base tree

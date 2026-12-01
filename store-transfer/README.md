@@ -76,8 +76,8 @@ prose evidence they support is in the report.
    /layerfs/bundle/layerfs` inside a guest against the sealed listing.
 2. Point the drivers' `CLI`/`DAEMON`/`BASE` constants at this environment.
    They carry the absolute paths of the 2026-11-08 run.
-3. A private `LAYERFS_HOME` per run, `mkdir` mode 700, absolute paths only,
-   `LAYERFS_CONSTRUCTION_WORKERS=1`. Machines are named per home (a VM's name
+3. A private `LAYERFS_HOME` per run, `mkdir` mode 700, absolute paths only.
+   Machines are named per home (a VM's name
    carries the home id), so one home is one set of machines; `#10` needs a
    second, empty home.
 4. `native` needs its daemon registered before a Workspace can mount on it:
