@@ -1,6 +1,6 @@
 # doctor-postgresql — PostgreSQL Doctor backend qualification
 
-> group: filesystem · measures: correctness
+> group: qualification · measures: correctness
 
 The Doctor remaining-backend specification explicitly authorizes internal
 crate-level diagnostic entry points and isolated database administration for

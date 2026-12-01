@@ -1,5 +1,5 @@
 # doctor-integration — backend correctness qualification
-> group: filesystem · measures: correctness
+> group: qualification · measures: correctness
 
 Combines the Doctor remaining-backend B1–B6 acceptance ledger with exact product test, PostgreSQL and real runtime/provider source pins. This is correctness qualification; it makes no performance or cold-cache claim.
 

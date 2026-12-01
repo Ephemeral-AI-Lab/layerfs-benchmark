@@ -22,7 +22,7 @@ the benchmark's ignored working-results directory. Do not commit them here.
 The [root README](../README.md) shows each benchmark's latest run, and each
 benchmark's README lists all its runs under **Past runs**. Both tables are
 generated from the report folders here: after publishing a report, run
-`python3 shared/src/readme_index.py`. A report's first bold sentence is its
+`python3 tools/readme_index.py`. A report's first bold sentence is its
 outcome in those tables; a report that is superseded says so there.
 
 ## The 2026-11-06 six-suite campaign

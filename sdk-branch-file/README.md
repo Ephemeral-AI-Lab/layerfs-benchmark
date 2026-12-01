@@ -1,5 +1,5 @@
 # sdk-branch-file — saved branch/file API route conformance
-> group: filesystem · measures: correctness
+> group: qualification · measures: correctness
 
 The CLI-only qualifier drives public Store, branch and file calls on a private
 Disposable SQLite or synchronous_commit=off PostgreSQL Store. It checks main

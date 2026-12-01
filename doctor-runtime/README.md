@@ -1,5 +1,5 @@
 # doctor-runtime — real Doctor runtime and S3 qualification
-> group: filesystem · measures: correctness
+> group: qualification · measures: correctness
 
 Runs the existing public LayerFS CLI against explicitly owned homes and runtime
 resources. This is qualification, with warm setup permitted; it makes no
