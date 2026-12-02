@@ -612,7 +612,7 @@ def main(argv: list[str] | None = None) -> int:
         obs.append(f"M08 (SQLite DB): avg 1%-update Commit `new_stored_bytes` = {upd_avg:,.0f} B; `VACUUM` Commit = {vac_b:,} B.")
 
     limitations = [
-        f"Run on local {identity.host_arch} WSL2; nothing timed; Store `dedupe` field unused.",
+        f"Machine: {identity.machine_spec}; nothing timed; Store `dedupe` field unused.",
         precheck_note,
         m04_note,
     ]

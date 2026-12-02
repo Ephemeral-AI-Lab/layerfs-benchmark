@@ -192,7 +192,7 @@ def main(argv: list[str] | None = None) -> int:
         f"FW10 (100-change `file apply`): {fmt_ms(_ms('FW10'))} ms; FW1 (4 KiB stdin `file write`): {fmt_ms(_ms('FW1'))} ms; FW6 (50-level `mkdir`): {fmt_ms(_ms('FW6'))} ms.",
     ]
     limitations = [
-        f"Run on local {identity.host_arch} WSL2 against SQLite Store on built-in `docker` machine; all times are diagnostics with uncontrolled caches (INELIGIBLE).",
+        f"Machine: {identity.machine_spec}; SQLite Store (`normal` profile); all times are diagnostics with uncontrolled caches (INELIGIBLE).",
         "Every row starts from its own independent Store (`10k` tree + 100 MiB `big.txt` + 1,000-file `bulk/`) and writes on `lane`.",
     ]
     md = render_call_speed_report(

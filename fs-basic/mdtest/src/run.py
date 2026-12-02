@@ -69,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
         if r.ok
     ] or ["No rows succeeded; see Failed and unrun rows."]
     limitations = [
-        f"Run on local {identity.host_arch} WSL2 with native Docker (`linux/amd64` `layerfs-bench:v2` image); timings are diagnostics with uncontrolled caches (INELIGIBLE).",
+        f"Machine: {identity.machine_spec} (`{identity.image_tag}` image); timings are diagnostics with uncontrolled caches (INELIGIBLE).",
         "`OMPI_ALLOW_RUN_AS_ROOT=1` set for OpenMPI single-rank execution inside the Sandbox container.",
     ]
     md = render_workspace_speed_report(

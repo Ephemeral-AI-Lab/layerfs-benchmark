@@ -88,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
         obs.append("No rows succeeded; see Failed and unrun rows.")
 
     limitations = [
-        f"Run on local {identity.host_arch} WSL2 with native Docker (`linux/amd64` `layerfs-bench:v2` image); timings are diagnostics with uncontrolled caches (INELIGIBLE).",
+        f"Machine: {identity.machine_spec} (`{identity.image_tag}` image); timings are diagnostics with uncontrolled caches (INELIGIBLE).",
         "One sample per row on independent Stores; no plain-directory reference rows per #219.",
     ]
     md = render_workspace_speed_report(

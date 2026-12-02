@@ -229,7 +229,7 @@ def main(argv: list[str] | None = None) -> int:
         obs.append("No rows succeeded; see Failed and unrun rows.")
 
     limitations = [
-        f"Run on local {identity.host_arch} WSL2; nothing timed; host `file` route; 2.0 `store compact --detail` used unmodified.",
+        f"Machine: {identity.machine_spec}; nothing timed; host `file` route; 2.0 `store compact --detail` used unmodified.",
         "For readability, Per Commit tables on >30-commit rows display base + first 5 + last 5 Commits; Headline aggregates all Commits.",
     ]
     md = render_storage_report(

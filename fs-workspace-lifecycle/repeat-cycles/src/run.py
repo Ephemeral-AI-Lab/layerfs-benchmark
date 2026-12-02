@@ -80,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
         obs.append("No rows completed all 20 cycles; see Failed and unrun rows.")
 
     limitations = [
-        f"Run on local {identity.host_arch} WSL2 with native Docker (`linux/amd64` `layerfs-bench:v2` image); timings are diagnostics with uncontrolled caches (INELIGIBLE).",
+        f"Machine: {identity.machine_spec} (`{identity.image_tag}` image); timings are diagnostics with uncontrolled caches (INELIGIBLE).",
         "W1 declares a 25 s total budget for 20 open/edit/commit/close cycles; W2 uses a 15 s budget.",
     ]
     md = render_workspace_speed_report(

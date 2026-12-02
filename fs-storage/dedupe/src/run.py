@@ -293,7 +293,7 @@ def main(argv: list[str] | None = None) -> int:
         obs.append("No rows succeeded; see Failed and unrun rows.")
 
     limitations = [
-        f"Run on local {identity.host_arch} WSL2; nothing timed; bytes read from `store get --with stats` and `commit list --detail` (Store `dedupe` field unused).",
+        f"Machine: {identity.machine_spec}; nothing timed; bytes read from `store get --with stats` and `commit list --detail` (Store `dedupe` field unused).",
         "S1 `node_modules` exported once from `layerfs-bench:v2` `/opt/layerfs-bench/data/s1`.",
     ]
     md = render_storage_report(

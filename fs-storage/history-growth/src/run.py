@@ -193,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
             )
 
     limitations = [
-        f"Run on local {identity.host_arch} WSL2; nothing timed; host `file` route; Store `dedupe` field unused.",
+        f"Machine: {identity.machine_spec}; nothing timed; host `file` route; Store `dedupe` field unused.",
         "H01–H03 share the `#221` 10,000-file generated pseudo-source tree (~60 MB) with seeded 5-op Commits.",
     ]
     md = render_storage_report(

@@ -386,7 +386,7 @@ def main(argv: list[str] | None = None) -> int:
         obs.append("M10 per-type compression ratios (canonical ÷ stored): " + ", ".join(parts) + ".")
 
     limitations = [
-        f"Run on local {identity.host_arch} WSL2; nothing timed; host `file` route (SQLite `normal` profile); Store `dedupe` field unused.",
+        f"Machine: {identity.machine_spec}; nothing timed; host `file` route (SQLite `normal` profile); Store `dedupe` field unused.",
         "M10 source code and JS/JSON inputs drawn from `layerfs-bench:v2` `/opt/layerfs-bench/data/{click,s1}`.",
     ]
     md = render_storage_report(

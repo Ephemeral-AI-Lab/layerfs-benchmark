@@ -112,7 +112,7 @@ def main(argv: list[str] | None = None) -> int:
         obs.append("No rows succeeded; see Failed and unrun rows.")
 
     limitations = [
-        f"Run on local {identity.host_arch} WSL2 against SQLite Store on built-in `docker` machine; all times are diagnostics with uncontrolled caches (INELIGIBLE).",
+        f"Machine: {identity.machine_spec}; SQLite Store (`normal` profile); all times are diagnostics with uncontrolled caches (INELIGIBLE).",
         "At N=1, B6 removes `b1` (only non-main branch present); at N=100 and N=1000, B6 removes `b2`. N=1000 declares up to 300 s preparation budget.",
     ]
     md = render_call_speed_report(

@@ -77,9 +77,7 @@ def _fmt_image_row(identity: RunIdentity) -> str:
 
 
 def _fmt_machine_row(identity: RunIdentity) -> str:
-    if identity.host_arch in identity.machine_spec:
-        return identity.machine_spec
-    return f"{identity.machine_spec} ({identity.host_arch} WSL2)"
+    return identity.machine_spec
 
 
 def _fmt_runner_commit(identity: RunIdentity) -> str:

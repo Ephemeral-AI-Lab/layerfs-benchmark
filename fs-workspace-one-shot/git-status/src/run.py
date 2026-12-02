@@ -82,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
         f"T7 `git status --porcelain` Exec across 1k/10k/100k: {' / '.join(fmt_ms(v) for v in execs)} ms (grows with size: {'yes' if grows_with_size(execs) else 'no'}).",
     ]
     limitations = [
-        f"Run on local {identity.host_arch} WSL2 with native Docker (`linux/amd64` `layerfs-bench:v2` image); timings are diagnostics with uncontrolled caches (INELIGIBLE).",
+        f"Machine: {identity.machine_spec} (`{identity.image_tag}` image); timings are diagnostics with uncontrolled caches (INELIGIBLE).",
         "100k row declares up to 300 s Store preparation budget and 25 s execution budget.",
     ]
     md = render_workspace_speed_report(

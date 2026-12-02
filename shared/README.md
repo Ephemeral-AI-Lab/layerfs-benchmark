@@ -21,6 +21,33 @@ owned-resource cleanup auditing, and template-faithful Markdown reporting.
 - `report.py`: `#218` size-growth classifier (`>2×` and `>5 ms`) and report
   renderers for `workspace-speed.md`, `call-speed.md`, and `storage.md`.
 
+## Environment file (`--env <env.json>`)
+
+Every suite accepts `--env <env.json>` with the pinned LayerFS build, bundle,
+and `layerfs-bench:v2` image metadata:
+
+```json
+{
+  "cli_path": "/abs/path/to/layerfs",
+  "layerfs_root": "/abs/path/to/private-layerfs-root",
+  "bundle_dir": "/abs/path/to/bundle/linux-x86_64",
+  "bench_data_dir": "/abs/path/to/exported-bench-data",
+  "layerfs_commit": "<40-char LayerFS commit>",
+  "cli_sha256": "<64-char sha256>",
+  "daemon_sha256": "<64-char sha256>",
+  "bundle_sha256": "<64-char bundle hash>",
+  "build_profile": "release",
+  "image_tag": "layerfs-bench:v2",
+  "image_id": "sha256:<image id>",
+  "benchmark_commit": "<recipe commit>",
+  "runner_commit": "<runner commit>",
+  "machine": "docker",
+  "machine_spec": "built-in `docker`, 8 CPUs / 8 GB",
+  "store_spec": "SQLite, `normal` profile, on the `docker` machine",
+  "host_arch": "x86_64"
+}
+```
+
 ## Tests (`tests/`)
 
 Run unit tests with:
