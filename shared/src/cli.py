@@ -43,11 +43,12 @@ class RunIdentity:
 
 @dataclass
 class HostMetrics:
-    """Host 1-minute load average and free disk snapshot."""
+    """Host 1-minute load average, free disk and monotonic clock snapshot."""
 
     load_1m: float
     host_free_gb: float
     docker_free_gib: float | None = None
+    monotonic_s: float | None = None
 
 
 @dataclass
@@ -134,6 +135,7 @@ def capture_host_metrics(host_path: str | Path = "/", docker_path: str | Path | 
         load_1m=round(load_1m, 2),
         host_free_gb=round(host_free_gb, 1),
         docker_free_gib=round(docker_free_gib, 1) if docker_free_gib is not None else None,
+        monotonic_s=time.monotonic(),
     )
 
 

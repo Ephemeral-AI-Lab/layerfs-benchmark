@@ -18,6 +18,7 @@ Nothing is timed. Bytes come from `store get --with stats` and `commit list --de
 | Store | SQLite, `normal` profile, on this computer (file and init routes) or the `docker` machine (Workspace route), per the Route column |
 | Host load | 1-minute load average `<start>` → `<end>` |
 | Free disk | host `<GB>` → `<GB>`; Docker `<GiB>` → `<GiB>` |
+| Wall time | `<s>` s for the whole suite: every row's preparation, timed calls and cleanup |
 | Runner | `shared/` at `<layerfs-benchmark commit>`; `<exact command>` |
 
 ## Headline

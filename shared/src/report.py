@@ -54,6 +54,15 @@ def _fmt_disk(start: HostMetrics, end: HostMetrics) -> str:
     return f"host {start.host_free_gb:.1f} GB → {end.host_free_gb:.1f} GB; Docker {d_start} GiB → {d_end} GiB"
 
 
+def _fmt_wall(start: HostMetrics, end: HostMetrics) -> str:
+    if start.monotonic_s is None or end.monotonic_s is None:
+        return "not recorded"
+    return (
+        f"{end.monotonic_s - start.monotonic_s:.1f} s for the whole suite: every row's "
+        "preparation, timed calls and cleanup"
+    )
+
+
 def _fmt_layerfs_row(identity: RunIdentity) -> str:
     return (
         f"`{identity.layerfs_commit}`; CLI `{identity.cli_sha256}`; "
@@ -150,6 +159,7 @@ def render_workspace_speed_report(
         f"| Store | {identity.store_spec} |",
         f"| Host load | 1-minute load average {host_start.load_1m:.2f} → {host_end.load_1m:.2f} |",
         f"| Free disk | {_fmt_disk(host_start, host_end)} |",
+        f"| Wall time | {_fmt_wall(host_start, host_end)} |",
         f"| Runner | `shared/` at `{_fmt_runner_commit(identity)}`; `{command_str}` |",
         "",
         "## Results",
@@ -174,8 +184,14 @@ def render_workspace_speed_report(
                 lines.append(f"| {r.case} | {r.size} | failed | — | — | — |")
             else:
                 lines.append(
-                    f"| {r.case} | {r.size} | {fmt_ms(r.mount_ms)} | {fmt_ms(r.exec_ms)} | {fmt_ms(r.commit_ms)} | {fmt_ms(r.unmount_ms)} |"
+                    f"| {r.case} | {r.size}, total | {fmt_ms(r.mount_ms)} | {fmt_ms(r.exec_ms)} | {fmt_ms(r.commit_ms)} | {fmt_ms(r.unmount_ms)} |"
                 )
+        lines.extend(
+            [
+                "",
+                "Each time above is the sum over all cycles, not one call; the Cycles tables give each call.",
+            ]
+        )
     elif concurrent_rows:
         for r in concurrent_rows:
             if not r.ok:
@@ -355,6 +371,7 @@ def render_call_speed_report(
         f"| Store | {identity.store_spec} ({_fmt_machine_row(identity)}) |",
         f"| Host load | 1-minute load average {host_start.load_1m:.2f} → {host_end.load_1m:.2f} |",
         f"| Free disk | {_fmt_disk(host_start, host_end)} |",
+        f"| Wall time | {_fmt_wall(host_start, host_end)} |",
         f"| Runner | `shared/` at `{_fmt_runner_commit(identity)}`; `{command_str}` |",
         "",
         "## Results",
@@ -472,6 +489,7 @@ def render_storage_report(
         "| Store | SQLite, `normal` profile, on this computer (file and init routes) or the `docker` machine (Workspace route), per the Route column |",
         f"| Host load | 1-minute load average {host_start.load_1m:.2f} → {host_end.load_1m:.2f} |",
         f"| Free disk | {_fmt_disk(host_start, host_end)} |",
+        f"| Wall time | {_fmt_wall(host_start, host_end)} |",
         f"| Runner | `shared/` at `{_fmt_runner_commit(identity)}`; `{command_str}` |",
         "",
         "## Headline",
