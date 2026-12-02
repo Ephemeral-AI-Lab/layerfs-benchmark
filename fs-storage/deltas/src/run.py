@@ -213,9 +213,13 @@ def _run_text_delta_case(
             if not ok:
                 return StorageRowResult(case_id, route, 21, False, outcome="failed", reason=err)
             final_size = int(final_st.get("size", 0))
-            ok, commits, err = probe_commits_detail(cli, store, project, "lane")
+            ok, main_commits, err = probe_commits_detail(cli, store, project, "main")
             if not ok:
                 return StorageRowResult(case_id, route, 21, False, outcome="failed", reason=err)
+            ok, lane_commits, err = probe_commits_detail(cli, store, project, "lane")
+            if not ok:
+                return StorageRowResult(case_id, route, 21, False, outcome="failed", reason=err)
+            commits = [*(main_commits[-1:] if main_commits else []), *lane_commits]
 
             init_can = int(st_init.get("canonical_bytes") or 0)
             init_st = int(st_init.get("stored_bytes") or 0)
@@ -332,9 +336,13 @@ def _run_m06(cli: LayerFSCLI, identity, cleanup: CampaignCleanup, cache_root: Pa
         if not ok:
             return StorageRowResult("M06", "workspace", 6, False, outcome="failed", reason=err)
         final_size = int(final_st.get("size", 0))
-        ok, commits, err = probe_commits_detail(cli, store, project, "lane")
+        ok, main_commits, err = probe_commits_detail(cli, store, project, "main")
         if not ok:
             return StorageRowResult("M06", "workspace", 6, False, outcome="failed", reason=err)
+        ok, lane_commits, err = probe_commits_detail(cli, store, project, "lane")
+        if not ok:
+            return StorageRowResult("M06", "workspace", 6, False, outcome="failed", reason=err)
+        commits = [*(main_commits[-1:] if main_commits else []), *lane_commits]
 
         st0_can = int(st0.get("canonical_bytes") or 0)
         st0_st = int(st0.get("stored_bytes") or 0)
@@ -377,25 +385,33 @@ def _run_m06(cli: LayerFSCLI, identity, cleanup: CampaignCleanup, cache_root: Pa
 
 
 def _ensure_m08_sqlite(cache_root: Path) -> tuple[Path, int]:
-    """Create a deterministic ~33,542,144 B SQLite DB (8189 pages * 4096 B)."""
-    dest = cache_root / "m08-sqlite"
+    """Create a deterministic 33,542,144 B SQLite DB (8,189 pages * 4,096 B) per #221."""
+    dest = cache_root / "m08-sqlite-33542144"
     db_path = dest / "app.db"
     target_size = 33_542_144
-    if not db_path.is_file():
+    if not (db_path.is_file() and db_path.stat().st_size == target_size):
         dest.mkdir(parents=True, exist_ok=True)
+        if db_path.exists():
+            db_path.unlink()
         conn = sqlite3.connect(str(db_path))
         conn.execute("PRAGMA page_size = 4096")
         conn.execute("PRAGMA journal_mode = DELETE")
         conn.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, grp INTEGER, payload TEXT)")
         rng = random.Random(1)
         alpha = "abcdefghijklmnopqrstuvwxyz0123456789"
-        rows = []
-        # ~320 bytes per row * 95,000 rows ≈ 33.5 MB
-        for i in range(1, 95_001):
-            p = "".join(rng.choices(alpha, k=300))
-            rows.append((i, i % 100, p))
+        # Bulk insert 106,000 rows first (~33.4 MB), then step to exact 33,542,144 B (8,189 pages)
+        next_id = 1
+        rows = [(i, i % 100, "".join(rng.choices(alpha, k=300))) for i in range(1, 106_001)]
         conn.executemany("INSERT INTO items VALUES (?, ?, ?)", rows)
         conn.commit()
+        next_id = 106_001
+        while db_path.stat().st_size < target_size:
+            gap_pages = max(1, (target_size - db_path.stat().st_size) // 4096)
+            batch_n = max(1, gap_pages * 10)
+            batch = [(next_id + j, (next_id + j) % 100, "".join(rng.choices(alpha, k=300))) for j in range(batch_n)]
+            conn.executemany("INSERT INTO items VALUES (?, ?, ?)", batch)
+            conn.commit()
+            next_id += batch_n
         conn.close()
     return dest, db_path.stat().st_size
 
@@ -471,9 +487,13 @@ def _run_m08(cli: LayerFSCLI, identity, cleanup: CampaignCleanup, cache_root: Pa
         if not ok:
             return StorageRowResult("M08", "workspace", 12, False, outcome="failed", reason=err)
         final_size = int(final_st.get("size", 0))
-        ok, commits, err = probe_commits_detail(cli, store, project, "lane")
+        ok, main_commits, err = probe_commits_detail(cli, store, project, "main")
         if not ok:
             return StorageRowResult("M08", "workspace", 12, False, outcome="failed", reason=err)
+        ok, lane_commits, err = probe_commits_detail(cli, store, project, "lane")
+        if not ok:
+            return StorageRowResult("M08", "workspace", 12, False, outcome="failed", reason=err)
+        commits = [*(main_commits[-1:] if main_commits else []), *lane_commits]
 
         st0_can = int(st0.get("canonical_bytes") or 0)
         st0_st = int(st0.get("stored_bytes") or 0)

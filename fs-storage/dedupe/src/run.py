@@ -105,16 +105,21 @@ def _run_m02(cli: LayerFSCLI, identity, cleanup: CampaignCleanup, cache_root: Pa
             return StorageRowResult("M02", "workspace", 2, False, outcome="failed", reason=err)
         final_size = int(final_stats.get("size", 0))
 
-        ok, commits, err = probe_commits_detail(cli, store, project, "lane")
+        ok, main_commits, err = probe_commits_detail(cli, store, project, "main")
+        if not ok:
+            return StorageRowResult("M02", "workspace", 2, False, outcome="failed", reason=err)
+        ok, lane_commits, err = probe_commits_detail(cli, store, project, "lane")
         if not ok:
             return StorageRowResult("M02", "workspace", 2, False, outcome="failed", reason=err)
 
+        # Combine main's initial `project init` commit (Commit #1) + lane's copy commit (Commit #2)
+        all_commits = [*(main_commits[-1:] if main_commits else []), *lane_commits]
         sizes_after = [size_after_1, final_size]
         per_commit: list[StorageCommitEntry] = []
         s1_can = int(s1_stats.get("canonical_bytes") or 0)
         s1_st = int(s1_stats.get("stored_bytes") or 0)
         s1_meta = int(s1_stats.get("metadata_bytes") or 0)
-        for idx, cm in enumerate(commits):
+        for idx, cm in enumerate(all_commits):
             is_init = str(cm.get("via") or "") == "init"
             per_commit.append(
                 StorageCommitEntry(

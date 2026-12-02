@@ -84,7 +84,14 @@ elif args[:2] == ["workspace", "exec"]:
 elif args[:2] == ["workspace", "commit"]:
     print(json.dumps({"commit": "c0002"}))
 elif args[:2] == ["workspace", "unmount"]:
+    busy_flag = os.environ.get("FAKE_BUSY_ONCE")
+    if busy_flag and os.path.exists(busy_flag):
+        os.unlink(busy_flag)
+        sys.stderr.write('{"error":"Busy","message":"cancel them with workspace.cancel"}\n')
+        sys.exit(1)
     print(json.dumps({"unmounted": True}))
+elif args[:2] == ["workspace", "cancel"]:
+    print(json.dumps({"outcome": "cancelled"}))
 elif args[:2] == ["sandbox", "remove"]:
     print(json.dumps({"removed": True}))
 elif args[:2] == ["store", "remove"]:
@@ -390,6 +397,23 @@ class SharedRunnerTests(unittest.TestCase):
         )
         self.assertIn("### Compact", st_md)
         self.assertIn("COMPLETE", st_md)
+        self.assertIn("1" * 64, ws_md)
+
+    def test_cleanup_cancels_busy_workspace(self) -> None:
+        busy_marker = self.tmp / "busy.flag"
+        busy_marker.write_text("1", encoding="utf-8")
+        cli_busy = LayerFSCLI(
+            self.cli_path,
+            self.tmp / "root",
+            extra_env={"FAKE_LOG": str(self.log_path), "FAKE_BUSY_ONCE": str(busy_marker)},
+        )
+        tr = ResourceTracker()
+        tr.add_workspace("sb1:lane")
+        recs = tr.cleanup(cli_busy)
+        self.assertTrue(all(r.ok for r in recs))
+        self.assertEqual(tr.leftovers, [])
+        calls = [json.loads(line) for line in self.log_path.read_text(encoding="utf-8").splitlines()]
+        self.assertIn(["workspace", "cancel", "sb1:lane"], calls)
 
 
 if __name__ == "__main__":

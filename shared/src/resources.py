@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import re
+import time
 import uuid
 
 from .cli import LayerFSCLI
@@ -67,11 +68,21 @@ class ResourceTracker:
             self.stores.remove(name)
 
     def cleanup(self, cli: LayerFSCLI, *, timeout_s: float = 60.0) -> list[CleanupRecord]:
-        """Release any remaining owned resources (workspaces -> sandboxes -> stores)."""
+        """Release any remaining owned resources (workspaces -> sandboxes -> stores).
+
+        If a timed-out Exec left a command running in a Workspace (`Busy`),
+        cancel it first via `workspace cancel` before unmounting. If a timed-out
+        worker read is still draining on a Store (`InUse`), wait briefly once for
+        the worker to release it before removing the Store.
+        """
         records: list[CleanupRecord] = []
 
         for ws in list(reversed(self.workspaces)):
             res = cli.call(["workspace", "unmount", ws], timeout_s=timeout_s)
+            if not res.ok and ("Busy" in res.error or "workspace.cancel" in res.error):
+                cli.call(["workspace", "cancel", ws], timeout_s=timeout_s)
+                time.sleep(0.5)
+                res = cli.call(["workspace", "unmount", ws], timeout_s=timeout_s)
             records.append(CleanupRecord("workspace", ws, res.ok, res.error))
             if res.ok:
                 self.remove_workspace_record(ws)
@@ -84,6 +95,12 @@ class ResourceTracker:
 
         for store in list(reversed(self.stores)):
             res = cli.call(["store", "remove", store], timeout_s=timeout_s)
+            if not res.ok and "InUse" in res.error:
+                for wait_s in (2.0, 5.0, 10.0):
+                    time.sleep(wait_s)
+                    res = cli.call(["store", "remove", store], timeout_s=timeout_s)
+                    if res.ok or "InUse" not in res.error:
+                        break
             records.append(CleanupRecord("store", store, res.ok, res.error))
             if res.ok:
                 self.remove_store_record(store)

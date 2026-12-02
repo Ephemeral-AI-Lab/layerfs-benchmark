@@ -54,6 +54,38 @@ def _fmt_disk(start: HostMetrics, end: HostMetrics) -> str:
     return f"host {start.host_free_gb:.1f} GB → {end.host_free_gb:.1f} GB; Docker {d_start} GiB → {d_end} GiB"
 
 
+def _fmt_layerfs_row(identity: RunIdentity) -> str:
+    return (
+        f"`{identity.layerfs_commit}`; CLI `{identity.cli_sha256}`; "
+        f"daemon `{identity.daemon_sha256}`; bundle `{identity.bundle_sha256}`; "
+        f"`{identity.build_profile}` build"
+    )
+
+
+def _fmt_image_row(identity: RunIdentity) -> str:
+    base = f"`{identity.image_tag}`, Id `{identity.image_id}`, recipe at `{identity.benchmark_commit}`"
+    extras: list[str] = []
+    if identity.image_fio_sha256:
+        extras.append(f"`bin/fio` `{identity.image_fio_sha256}`")
+    if identity.image_mdtest_sha256:
+        extras.append(f"`bin/mdtest` `{identity.image_mdtest_sha256}`")
+    if identity.image_packages_count is not None:
+        extras.append(f"`PACKAGES` {identity.image_packages_count} pkgs")
+    if identity.image_s1_bytes is not None:
+        extras.append(f"`S1_BYTES` {identity.image_s1_bytes:,} B")
+    return f"{base}; " + "; ".join(extras) if extras else base
+
+
+def _fmt_machine_row(identity: RunIdentity) -> str:
+    if identity.host_arch in identity.machine_spec:
+        return identity.machine_spec
+    return f"{identity.machine_spec} ({identity.host_arch} WSL2)"
+
+
+def _fmt_runner_commit(identity: RunIdentity) -> str:
+    return identity.runner_commit or identity.benchmark_commit
+
+
 def render_workspace_speed_report(
     *,
     batch: str,
@@ -114,13 +146,13 @@ def render_workspace_speed_report(
         "| Item | Value |",
         "| --- | --- |",
         f"| Suite | `{batch}` / `{suite}`, spec [layerfs-project#{issue}](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/{issue}) |",
-        f"| LayerFS | `{identity.layerfs_commit}`; CLI `{identity.cli_sha256[:16]}`; daemon `{identity.daemon_sha256[:16]}`; bundle `{identity.bundle_sha256[:16]}`; `{identity.build_profile}` build |",
-        f"| Image | `{identity.image_tag}`, Id `{identity.image_id}`, recipe at `{identity.benchmark_commit}` |",
-        f"| Machine | {identity.machine_spec} ({identity.host_arch} WSL2) |",
+        f"| LayerFS | {_fmt_layerfs_row(identity)} |",
+        f"| Image | {_fmt_image_row(identity)} |",
+        f"| Machine | {_fmt_machine_row(identity)} |",
         f"| Store | {identity.store_spec} |",
         f"| Host load | 1-minute load average {host_start.load_1m:.2f} → {host_end.load_1m:.2f} |",
         f"| Free disk | {_fmt_disk(host_start, host_end)} |",
-        f"| Runner | `shared/` at `{identity.benchmark_commit}`; `{command_str}` |",
+        f"| Runner | `shared/` at `{_fmt_runner_commit(identity)}`; `{command_str}` |",
         "",
         "## Results",
         "",
@@ -321,11 +353,11 @@ def render_call_speed_report(
         "| Item | Value |",
         "| --- | --- |",
         f"| Suite | `{batch}` / `{suite}`, spec [layerfs-project#{issue}](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/{issue}) |",
-        f"| LayerFS | `{identity.layerfs_commit}`; CLI `{identity.cli_sha256[:16]}`; daemon `{identity.daemon_sha256[:16]}`; bundle `{identity.bundle_sha256[:16]}`; `{identity.build_profile}` build |",
-        f"| Store | {identity.store_spec} ({identity.host_arch} WSL2) |",
+        f"| LayerFS | {_fmt_layerfs_row(identity)} |",
+        f"| Store | {identity.store_spec} ({_fmt_machine_row(identity)}) |",
         f"| Host load | 1-minute load average {host_start.load_1m:.2f} → {host_end.load_1m:.2f} |",
         f"| Free disk | {_fmt_disk(host_start, host_end)} |",
-        f"| Runner | `shared/` at `{identity.benchmark_commit}`; `{command_str}` |",
+        f"| Runner | `shared/` at `{_fmt_runner_commit(identity)}`; `{command_str}` |",
         "",
         "## Results",
         "",
@@ -436,13 +468,13 @@ def render_storage_report(
         "| Item | Value |",
         "| --- | --- |",
         f"| Suite | `{batch}` / `{suite}`, spec [layerfs-project#{issue}](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/{issue}) |",
-        f"| LayerFS | `{identity.layerfs_commit}`; CLI `{identity.cli_sha256[:16]}`; daemon `{identity.daemon_sha256[:16]}`; bundle `{identity.bundle_sha256[:16]}`; `{identity.build_profile}` build |",
-        f"| Image | `{identity.image_tag}`, Id `{identity.image_id}`, recipe at `{identity.benchmark_commit}` |",
-        f"| Machine | {identity.machine_spec} ({identity.host_arch} WSL2) |",
+        f"| LayerFS | {_fmt_layerfs_row(identity)} |",
+        f"| Image | {_fmt_image_row(identity)} |",
+        f"| Machine | {_fmt_machine_row(identity)} |",
         "| Store | SQLite, `normal` profile, on this computer (file and init routes) or the `docker` machine (Workspace route), per the Route column |",
         f"| Host load | 1-minute load average {host_start.load_1m:.2f} → {host_end.load_1m:.2f} |",
         f"| Free disk | {_fmt_disk(host_start, host_end)} |",
-        f"| Runner | `shared/` at `{identity.benchmark_commit}`; `{command_str}` |",
+        f"| Runner | `shared/` at `{_fmt_runner_commit(identity)}`; `{command_str}` |",
         "",
         "## Headline",
         "",

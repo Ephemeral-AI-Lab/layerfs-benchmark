@@ -180,9 +180,15 @@ def main(argv: list[str] | None = None) -> int:
         ("FW4 / FW5", _ms("FW4"), _ms("FW5"), "removing a 1,000-file folder against one file"),
         ("FW7 / FW8", _ms("FW7"), _ms("FW8"), "moving a 1,000-file folder against one file"),
     ]
+    def _ratio_text(num: float | None, den: float | None) -> str:
+        if num is not None and den and den > 0:
+            return f" ({num / den:.2f}×)"
+        return ""
+
     obs = [
-        f"FW3 (100 MiB `big.txt` edit) {fmt_ms(_ms('FW3'))} ms vs FW2 (small file edit) {fmt_ms(_ms('FW2'))} ms.",
-        f"1,000-file `bulk/` operations: FW5 (`rm --recursive`) {fmt_ms(_ms('FW5'))} ms vs FW4 (single `rm`) {fmt_ms(_ms('FW4'))} ms; FW8 (`mv`) {fmt_ms(_ms('FW8'))} ms vs FW7 {fmt_ms(_ms('FW7'))} ms; FW9 (`cp`) {fmt_ms(_ms('FW9'))} ms.",
+        f"FW3 (100 MiB `big.txt` edit) {fmt_ms(_ms('FW3'))} ms vs FW2 (small file edit) {fmt_ms(_ms('FW2'))} ms{_ratio_text(_ms('FW3'), _ms('FW2'))}.",
+        f"1,000-file `bulk/` operations: FW5 (`rm --recursive`) {fmt_ms(_ms('FW5'))} ms vs FW4 (single `rm`) {fmt_ms(_ms('FW4'))} ms{_ratio_text(_ms('FW5'), _ms('FW4'))}; "
+        f"FW8 (`mv`) {fmt_ms(_ms('FW8'))} ms vs FW7 {fmt_ms(_ms('FW7'))} ms{_ratio_text(_ms('FW8'), _ms('FW7'))}; FW9 (`cp`) {fmt_ms(_ms('FW9'))} ms.",
         f"FW10 (100-change `file apply`): {fmt_ms(_ms('FW10'))} ms; FW1 (4 KiB stdin `file write`): {fmt_ms(_ms('FW1'))} ms; FW6 (50-level `mkdir`): {fmt_ms(_ms('FW6'))} ms.",
     ]
     limitations = [

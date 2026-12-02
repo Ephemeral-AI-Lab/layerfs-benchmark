@@ -30,6 +30,11 @@ class RunIdentity:
     image_tag: str
     image_id: str
     benchmark_commit: str
+    runner_commit: str = ""
+    image_fio_sha256: str = ""
+    image_mdtest_sha256: str = ""
+    image_packages_count: int | None = None
+    image_s1_bytes: int | None = None
     machine: str = "docker"
     machine_spec: str = "built-in `docker`, 8 CPUs / 8 GB"
     store_spec: str = "SQLite, `normal` profile, on the `docker` machine"
@@ -147,6 +152,11 @@ def load_env_metadata(path: str | Path) -> tuple[Path, Path, Path | None, RunIde
         image_tag=raw.get("image_tag", "layerfs-bench:v2"),
         image_id=raw["image_id"],
         benchmark_commit=raw["benchmark_commit"],
+        runner_commit=raw.get("runner_commit") or raw["benchmark_commit"],
+        image_fio_sha256=raw.get("image_fio_sha256", ""),
+        image_mdtest_sha256=raw.get("image_mdtest_sha256", ""),
+        image_packages_count=raw.get("image_packages_count"),
+        image_s1_bytes=raw.get("image_s1_bytes"),
         machine=raw.get("machine", "docker"),
         machine_spec=raw.get("machine_spec", "built-in `docker`, 8 CPUs / 8 GB"),
         store_spec=raw.get("store_spec", "SQLite, `normal` profile, on the `docker` machine"),
@@ -274,6 +284,11 @@ class LayerFSCLI:
             total_ms += res.duration_ms
             pages += 1
             if not res.ok:
+                err_msg = (
+                    f"timeout after {timeout_s:g}s across {pages} page(s)"
+                    if res.timed_out
+                    else res.error
+                )
                 return PagedResult(
                     base_argv=[str(self.cli_path), *base_args],
                     ok=False,
@@ -281,7 +296,7 @@ class LayerFSCLI:
                     pages=pages,
                     items=items,
                     last_call=res,
-                    error=res.error,
+                    error=err_msg,
                 )
             if isinstance(res.data, dict):
                 page_items = res.data.get("items")
