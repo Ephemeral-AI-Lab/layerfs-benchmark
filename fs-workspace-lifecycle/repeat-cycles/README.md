@@ -1,9 +1,6 @@
 # repeat-cycles — per-cycle time over 20 cycles, one Workspace per call against one kept open
 > group: workspace · measures: speed
 
-**Not written yet.** Write it from scratch from its batch issue; nothing in
-`.archive/` is a starting point.
-
 | Item | Value |
 | --- | --- |
 | Spec | [layerfs-project#220](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/220) (cases and commands) |
@@ -12,11 +9,16 @@
 | Image | `layerfs-bench:v2` ([image/](../../image/)) |
 | Runner | [shared/](../../shared/) |
 
-Layout when written: `README.md`, `AGENTS.md`, `src/cases.py` and the suite's
-code in `src/`, unit tests in `tests/`.
+Run with:
+
+```bash
+python3 fs-workspace-lifecycle/repeat-cycles/src/run.py --env <env.json>
+```
 
 ## Past runs
 
 <!-- runs:begin -->
-No published runs yet.
+| Date | LayerFS commit | Outcome | Report |
+| --- | --- | --- | --- |
+| 2026-12-02 | `c85cef5569` | 2 of 2 rows ran; none failed; all times are diagnostics | [report](../../result/2026-12-02/repeat-cycles/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
 <!-- runs:end -->
