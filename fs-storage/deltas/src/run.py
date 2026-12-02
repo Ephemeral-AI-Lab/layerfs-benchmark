@@ -267,15 +267,11 @@ def _run_m06(cli: LayerFSCLI, identity, cleanup: CampaignCleanup, cache_root: Pa
     store, project, sandbox = make_row_names("deltas", "M06")
     tracker = ResourceTracker()
     try:
-        src_dir = cache_root / "m06-64m"
+        src_dir = cache_root / "m06-64m-big-only"
         big = src_dir / "big"
-        patch = src_dir / "patch4k"
-        app1m = src_dir / "append1m"
-        if not (big.is_file() and big.stat().st_size == 64 * 1024 * 1024 and patch.is_file() and app1m.is_file()):
+        if not (big.is_file() and big.stat().st_size == 64 * 1024 * 1024):
             src_dir.mkdir(parents=True, exist_ok=True)
             generate_openssl_random_file(big, 64 * 1024 * 1024, key_hex=BIG_KEY_HEX, iv_hex=BIG_IV_HEX)
-            generate_openssl_random_file(patch, 4096, key_hex=PATCH_KEY_HEX, iv_hex=PATCH_IV_HEX)
-            generate_openssl_random_file(app1m, 1024 * 1024, key_hex=ALT_KEY_HEX, iv_hex=ALT_IV_HEX)
 
         res = cli.call(["store", "create", store], timeout_s=60.0)
         if not res.ok:
@@ -308,12 +304,23 @@ def _run_m06(cli: LayerFSCLI, identity, cleanup: CampaignCleanup, cache_root: Pa
         ws = str(m_res.data["workspace"])
         tracker.add_workspace(ws)
 
-        # 5 edits matching #221: insert 1B start, insert 1B mid, overwrite 4KiB mid, append 1MiB, delete first byte
+        # 5 edits matching #221: insert 1B start, insert 1B mid, overwrite 4KiB mid, append 1MiB, delete first byte.
+        # Generate patch4k and append1m in /tmp (outside Workspace) so neither is pre-stored in Commit #1.
         cmds = [
             "python3 -c \"d=open('big','rb').read(); open('big','wb').write(b'A'+d)\"",
             "python3 -c \"d=open('big','rb').read(); m=len(d)//2; open('big','wb').write(d[:m]+b'B'+d[m:])\"",
-            "dd if=patch4k of=big bs=4096 seek=8192 count=1 conv=notrunc status=none",
-            "cat append1m >> big",
+            (
+                f"dd if=/dev/zero bs=4096 count=1 status=none "
+                f"| openssl enc -aes-128-ctr -K {PATCH_KEY_HEX} -iv {PATCH_IV_HEX} -nosalt -out /tmp/patch4k "
+                f"&& dd if=/tmp/patch4k of=big bs=4096 seek=8192 count=1 conv=notrunc status=none "
+                f"&& rm -f /tmp/patch4k"
+            ),
+            (
+                f"dd if=/dev/zero bs=1048576 count=1 status=none "
+                f"| openssl enc -aes-128-ctr -K {ALT_KEY_HEX} -iv {ALT_IV_HEX} -nosalt -out /tmp/append1m "
+                f"&& cat /tmp/append1m >> big "
+                f"&& rm -f /tmp/append1m"
+            ),
             "python3 -c \"d=open('big','rb').read(); open('big','wb').write(d[1:])\"",
         ]
         for idx, cmd in enumerate(cmds, 1):
@@ -364,8 +371,8 @@ def _run_m06(cli: LayerFSCLI, identity, cleanup: CampaignCleanup, cache_root: Pa
             final_store_size_b=final_size,
             per_commit=per_commit,
         )
-        # Whole-file copy-up: 6 distinct versions of `big` (~64-65 MiB each) + static helper files once
-        wfu_b = (64 * 1024 * 1024) * 4 + (65 * 1024 * 1024) * 2 + 4096 + 1024 * 1024
+        # Whole-file copy-up: 6 distinct versions of `big` (4 x 64 MiB + 2 x 65 MiB)
+        wfu_b = (64 * 1024 * 1024) * 4 + (65 * 1024 * 1024) * 2
         return StorageRowResult(
             case="M06",
             route="workspace",

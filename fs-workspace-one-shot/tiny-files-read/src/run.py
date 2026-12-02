@@ -26,16 +26,6 @@ from shared.src.resources import CampaignCleanup
 from shared.src.runner import WorkspaceRowResult, run_workspace_one_shot
 
 
-def _ensure_tiny_tree(cache_root: Path, file_count: int) -> Path:
-    dest = cache_root / f"tiny-tree-{file_count}"
-    marker = dest / ".ready"
-    if not marker.is_file():
-        generate_tiny_files_tree(dest, file_count)
-        marker.write_text(f"{file_count}\n", encoding="utf-8")
-    # Remove marker from tree dir? Keep marker outside so tree has exact file_count!
-    return dest
-
-
 def _ensure_clean_tiny_tree(cache_root: Path, file_count: int) -> Path:
     dest = cache_root / f"tiny-tree-{file_count}"
     marker = cache_root / f".tiny-tree-{file_count}.ready"

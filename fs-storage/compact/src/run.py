@@ -22,7 +22,7 @@ from shared.src.generators import (
     WholeFileUniqueTracker,
     generate_pseudo_code_tree,
 )
-from shared.src.report import fmt_mb, fmt_ratio, render_storage_report, save_local_evidence, write_report
+from shared.src.report import render_storage_report, save_local_evidence, write_report
 from shared.src.resources import CampaignCleanup, ResourceTracker, make_row_names
 from shared.src.runner import (
     StorageCommitEntry,

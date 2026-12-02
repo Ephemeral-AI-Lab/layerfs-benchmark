@@ -13,7 +13,6 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from cases import build_cases
 from shared.src.cli import LayerFSCLI, capture_host_metrics, load_env_metadata
 from shared.src.generators import WholeFileUniqueTracker, generate_openssl_random_file
 from shared.src.report import fmt_mb, fmt_ratio, render_storage_report, save_local_evidence, write_report

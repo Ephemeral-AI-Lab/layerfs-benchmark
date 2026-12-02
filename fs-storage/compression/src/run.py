@@ -28,7 +28,7 @@ from shared.src.generators import (
     WholeFileUniqueTracker,
     generate_openssl_random_file,
 )
-from shared.src.report import fmt_mb, fmt_ratio, render_storage_report, save_local_evidence, write_report
+from shared.src.report import fmt_mb, render_storage_report, save_local_evidence, write_report
 from shared.src.resources import CampaignCleanup, ResourceTracker, make_row_names
 from shared.src.runner import (
     StorageCommitEntry,

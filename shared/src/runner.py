@@ -821,13 +821,6 @@ def probe_commits_detail(
     return True, items, ""
 
 
-def safe_int(value: Any, fallback: int = 0) -> int:
-    """Convert optional/null JSON integer fields safely."""
-    if value is None:
-        return fallback
-    return int(value)
-
-
 def compute_storage_headline(
     *,
     empty_store_size_b: int,
