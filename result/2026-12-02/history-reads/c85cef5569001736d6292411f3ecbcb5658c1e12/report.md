@@ -9,11 +9,11 @@ All times are diagnostics: caches are left as each row's setup leaves them, not 
 | Item | Value |
 | --- | --- |
 | Suite | `fs-store-calls` / `history-reads`, spec [layerfs-project#222](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/222) |
-| LayerFS | `c85cef5569001736d6292411f3ecbcb5658c1e12`; CLI `62eac40ac565d84e`; daemon `34e8369c2a7d6922`; bundle `434511dc9bcdead2`; `release` build |
-| Store | SQLite, `normal` profile, on the `docker` machine (x86_64 WSL2) |
+| LayerFS | `c85cef5569001736d6292411f3ecbcb5658c1e12`; CLI `62eac40ac565d84e474cf75abf7a3553feeaa634caae9a556f3783b654bcf256`; daemon `34e8369c2a7d6922dd2bdd76e55a633a2a1a54329f6563faab7098943e61f15a`; bundle `434511dc9bcdead28e96a379042e447c937ee24e36d09ae098894528f5117897`; `release` build |
+| Store | SQLite, `normal` profile, on the `docker` machine (built-in `docker` on `x86_64` WSL2, 24 CPUs / 19 GiB host (unthrottled; #218 reference is 8 CPUs / 8 GB)) |
 | Host load | 1-minute load average 1.08 → 0.98 |
 | Free disk | host 1011.9 GB → 1011.9 GB; Docker 942.4 GiB → 942.4 GiB |
-| Runner | `shared/` at `8087786`; `python3 fs-store-calls/history-reads/src/run.py --env /bench/campaign-2026-12-02/env.json` |
+| Runner | `shared/` at `cbce6dc`; `python3 fs-store-calls/history-reads/src/run.py --env /bench/campaign-2026-12-02/env.json` |
 
 ## Results
 

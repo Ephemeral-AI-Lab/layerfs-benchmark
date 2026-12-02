@@ -9,11 +9,11 @@ All times are diagnostics: caches are left as each row's setup leaves them, not 
 | Item | Value |
 | --- | --- |
 | Suite | `fs-store-calls` / `file-writes`, spec [layerfs-project#222](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/222) |
-| LayerFS | `c85cef5569001736d6292411f3ecbcb5658c1e12`; CLI `62eac40ac565d84e`; daemon `34e8369c2a7d6922`; bundle `434511dc9bcdead2`; `release` build |
-| Store | SQLite, `normal` profile, on the `docker` machine (x86_64 WSL2) |
+| LayerFS | `c85cef5569001736d6292411f3ecbcb5658c1e12`; CLI `62eac40ac565d84e474cf75abf7a3553feeaa634caae9a556f3783b654bcf256`; daemon `34e8369c2a7d6922dd2bdd76e55a633a2a1a54329f6563faab7098943e61f15a`; bundle `434511dc9bcdead28e96a379042e447c937ee24e36d09ae098894528f5117897`; `release` build |
+| Store | SQLite, `normal` profile, on the `docker` machine (built-in `docker` on `x86_64` WSL2, 24 CPUs / 19 GiB host (unthrottled; #218 reference is 8 CPUs / 8 GB)) |
 | Host load | 1-minute load average 0.99 → 0.99 |
 | Free disk | host 1010.4 GB → 1010.4 GB; Docker 941.0 GiB → 941.0 GiB |
-| Runner | `shared/` at `8087786`; `python3 fs-store-calls/file-writes/src/run.py --env /bench/campaign-2026-12-02/env.json` |
+| Runner | `shared/` at `cbce6dc`; `python3 fs-store-calls/file-writes/src/run.py --env /bench/campaign-2026-12-02/env.json` |
 
 ## Results
 
@@ -40,8 +40,8 @@ All times are diagnostics: caches are left as each row's setup leaves them, not 
 
 ## Observations
 
-- FW3 (100 MiB `big.txt` edit) 1569.6 ms vs FW2 (small file edit) 17.0 ms.
-- 1,000-file `bulk/` operations: FW5 (`rm --recursive`) 182.4 ms vs FW4 (single `rm`) 20.9 ms; FW8 (`mv`) 15.5 ms vs FW7 14.9 ms; FW9 (`cp`) 214.7 ms.
+- FW3 (100 MiB `big.txt` edit) 1569.6 ms vs FW2 (small file edit) 17.0 ms (92.33×).
+- 1,000-file `bulk/` operations: FW5 (`rm --recursive`) 182.4 ms vs FW4 (single `rm`) 20.9 ms (8.73×); FW8 (`mv`) 15.5 ms vs FW7 14.9 ms (1.04×); FW9 (`cp`) 214.7 ms.
 - FW10 (100-change `file apply`): 82.8 ms; FW1 (4 KiB stdin `file write`): 25.9 ms; FW6 (50-level `mkdir`): 40.5 ms.
 
 ## Failed and unrun rows
