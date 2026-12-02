@@ -16,6 +16,7 @@ All times are diagnostics: caches are left as each row's setup leaves them, not 
 | Store | SQLite, `normal` profile, on the `docker` machine |
 | Host load | 1-minute load average `<start>` → `<end>` |
 | Free disk | host `<GB>` → `<GB>`; Docker `<GiB>` → `<GiB>` |
+| Wall time | `<s>` s for the whole suite: every row's preparation, timed calls and cleanup |
 | Runner | `shared/` at `<layerfs-benchmark commit>`; `<exact command>` |
 
 ## Results
