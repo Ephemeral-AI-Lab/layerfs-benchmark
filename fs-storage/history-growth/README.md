@@ -1,9 +1,6 @@
 # history-growth — Store bytes as edit history and Branches grow
 > group: storage · measures: storage
 
-**Not written yet.** Write it from scratch from its batch issue; nothing in
-`.archive/` is a starting point.
-
 | Item | Value |
 | --- | --- |
 | Spec | [layerfs-project#221](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/221) (cases and commands) |
@@ -12,11 +9,16 @@
 | Image | `layerfs-bench:v2` ([image/](../../image/)) |
 | Runner | [shared/](../../shared/) |
 
-Layout when written: `README.md`, `AGENTS.md`, `src/cases.py` and the suite's
-code in `src/`, unit tests in `tests/`.
+Run with:
+
+```bash
+python3 fs-storage/history-growth/src/run.py --env <env.json>
+```
 
 ## Past runs
 
 <!-- runs:begin -->
-No published runs yet.
+| Date | LayerFS commit | Outcome | Report |
+| --- | --- | --- | --- |
+| 2026-12-02 | `c85cef5569` | 3 of 3 rows ran; none failed | [report](../../result/2026-12-02/history-growth/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
 <!-- runs:end -->
