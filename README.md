@@ -35,11 +35,11 @@ unless a report says otherwise.
 
 | Benchmark | Group | Measures | What it measures | Latest run |
 | --- | --- | --- | --- | --- |
-| [directory-ops](fs-workspace-one-shot/directory-ops/) | workspace | speed | time to rename and delete a large directory and build a deep path | 2026-12-02 · `c85cef55` · 3 of 3 rows ran; none failed; all times are diagnostics · [report](result/2026-12-02/directory-ops/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
-| [git-status](fs-workspace-one-shot/git-status/) | workspace | speed | git status time on a Git checkout of the tiny-file tree | 2026-12-02 · `c85cef55` · 2 of 3 rows ran; 1 failed; all times are diagnostics · [report](result/2026-12-02/git-status/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
-| [large-file-edit](fs-workspace-one-shot/large-file-edit/) | workspace | speed | Exec and Commit time for a 4 KiB edit on a 1 MiB and a 100 MiB file | 2026-12-02 · `c85cef55` · 10 of 10 rows ran; none failed; all times are diagnostics · [report](result/2026-12-02/large-file-edit/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
-| [tiny-files-read](fs-workspace-one-shot/tiny-files-read/) | workspace | speed | stat, read and walk time on trees of tiny files, and Mount time by tree size | 2026-12-02 · `c85cef55` · 9 of 9 rows ran; none failed; all times are diagnostics · [report](result/2026-12-02/tiny-files-read/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
-| [tiny-files-write](fs-workspace-one-shot/tiny-files-write/) | workspace | speed | change, create and delete time on trees of tiny files, with Commit and Unmount time | 2026-12-02 · `c85cef55` · 8 of 8 rows ran; none failed; all times are diagnostics · [report](result/2026-12-02/tiny-files-write/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
+| [directory-ops](fs-workspace-one-shot/directory-ops/) | workspace | speed | time to rename and delete a large directory and build a deep path | 2026-12-03 · `c85cef55` (postgresql) · 3 of 3 rows ran; none failed; all times are diagnostics · [report](result/2026-12-03/directory-ops/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
+| [git-status](fs-workspace-one-shot/git-status/) | workspace | speed | git status time on a Git checkout of the tiny-file tree | 2026-12-03 · `c85cef55` (postgresql) · 2 of 3 rows ran; 1 failed; all times are diagnostics · [report](result/2026-12-03/git-status/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
+| [large-file-edit](fs-workspace-one-shot/large-file-edit/) | workspace | speed | Exec and Commit time for a 4 KiB edit on a 1 MiB and a 100 MiB file | 2026-12-03 · `c85cef55` (postgresql) · 10 of 10 rows ran; none failed; all times are diagnostics · [report](result/2026-12-03/large-file-edit/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
+| [tiny-files-read](fs-workspace-one-shot/tiny-files-read/) | workspace | speed | stat, read and walk time on trees of tiny files, and Mount time by tree size | 2026-12-03 · `c85cef55` (postgresql) · 8 of 9 rows ran; 1 failed; all times are diagnostics · [report](result/2026-12-03/tiny-files-read/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
+| [tiny-files-write](fs-workspace-one-shot/tiny-files-write/) | workspace | speed | change, create and delete time on trees of tiny files, with Commit and Unmount time | 2026-12-03 · `c85cef55` (postgresql) · 8 of 8 rows ran; none failed; all times are diagnostics · [report](result/2026-12-03/tiny-files-write/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
 
 ## fs-storage
 
@@ -47,11 +47,11 @@ unless a report says otherwise.
 
 | Benchmark | Group | Measures | What it measures | Latest run |
 | --- | --- | --- | --- | --- |
-| [compact](fs-storage/compact/) | storage | storage | Store bytes won back by store compact after Branches are removed | 2026-12-02 · `c85cef55` · 2 of 2 rows ran; none failed · [report](result/2026-12-02/compact/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
-| [compression](fs-storage/compression/) | storage | storage | Store bytes by data type, and per small file | 2026-12-02 · `c85cef55` · 3 of 3 rows ran; none failed · [report](result/2026-12-02/compression/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
-| [dedupe](fs-storage/dedupe/) | storage | storage | Store bytes for copies and shared dependencies | 2026-12-02 · `c85cef55` · 3 of 3 rows ran; none failed · [report](result/2026-12-02/dedupe/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
-| [deltas](fs-storage/deltas/) | storage | storage | Store bytes for edits, by how the file is saved | 2026-12-02 · `c85cef55` · 5 of 5 rows ran; none failed · [report](result/2026-12-02/deltas/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
-| [history-growth](fs-storage/history-growth/) | storage | storage | Store bytes as edit history and Branches grow | 2026-12-02 · `c85cef55` · 3 of 3 rows ran; none failed · [report](result/2026-12-02/history-growth/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
+| [compact](fs-storage/compact/) | storage | storage | Store bytes won back by store compact after Branches are removed | 2026-12-03 · `c85cef55` (postgresql) · 2 of 2 rows ran; none failed · [report](result/2026-12-03/compact/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
+| [compression](fs-storage/compression/) | storage | storage | Store bytes by data type, and per small file | 2026-12-03 · `c85cef55` (postgresql) · 3 of 3 rows ran; none failed · [report](result/2026-12-03/compression/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
+| [dedupe](fs-storage/dedupe/) | storage | storage | Store bytes for copies and shared dependencies | 2026-12-03 · `c85cef55` (postgresql) · 3 of 3 rows ran; none failed · [report](result/2026-12-03/dedupe/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
+| [deltas](fs-storage/deltas/) | storage | storage | Store bytes for edits, by how the file is saved | 2026-12-03 · `c85cef55` (postgresql) · 5 of 5 rows ran; none failed · [report](result/2026-12-03/deltas/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
+| [history-growth](fs-storage/history-growth/) | storage | storage | Store bytes as edit history and Branches grow | 2026-12-03 · `c85cef55` (postgresql) · 3 of 3 rows ran; none failed · [report](result/2026-12-03/history-growth/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
 
 ## fs-workspace-lifecycle
 
@@ -59,10 +59,10 @@ unless a report says otherwise.
 
 | Benchmark | Group | Measures | What it measures | Latest run |
 | --- | --- | --- | --- | --- |
-| [branch-count](fs-workspace-lifecycle/branch-count/) | workspace | speed | Mount and Commit time as the number of Branches grows | 2026-12-02 · `c85cef55` · 6 of 6 rows ran; none failed; all times are diagnostics · [report](result/2026-12-02/branch-count/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
-| [concurrent-commits](fs-workspace-lifecycle/concurrent-commits/) | workspace | speed | Commit time when K Workspaces on K Branches commit at once | 2026-12-02 · `c85cef55` · 3 of 3 rows ran; none failed; all times are diagnostics · [report](result/2026-12-02/concurrent-commits/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
-| [history-depth](fs-workspace-lifecycle/history-depth/) | workspace | speed | Mount and Commit time as a Branch's history grows | 2026-12-02 · `c85cef55` · 6 of 6 rows ran; none failed; all times are diagnostics · [report](result/2026-12-02/history-depth/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
-| [repeat-cycles](fs-workspace-lifecycle/repeat-cycles/) | workspace | speed | per-cycle time over 20 cycles, one Workspace per call against one kept open | 2026-12-02 · `c85cef55` · 2 of 2 rows ran; none failed; all times are diagnostics · [report](result/2026-12-02/repeat-cycles/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
+| [branch-count](fs-workspace-lifecycle/branch-count/) | workspace | speed | Mount and Commit time as the number of Branches grows | 2026-12-03 · `c85cef55` (postgresql) · 6 of 6 rows ran; none failed; all times are diagnostics · [report](result/2026-12-03/branch-count/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
+| [concurrent-commits](fs-workspace-lifecycle/concurrent-commits/) | workspace | speed | Commit time when K Workspaces on K Branches commit at once | 2026-12-03 · `c85cef55` (postgresql) · 3 of 3 rows ran; none failed; all times are diagnostics · [report](result/2026-12-03/concurrent-commits/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
+| [history-depth](fs-workspace-lifecycle/history-depth/) | workspace | speed | Mount and Commit time as a Branch's history grows | 2026-12-03 · `c85cef55` (postgresql) · 6 of 6 rows ran; none failed; all times are diagnostics · [report](result/2026-12-03/history-depth/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
+| [repeat-cycles](fs-workspace-lifecycle/repeat-cycles/) | workspace | speed | per-cycle time over 20 cycles, one Workspace per call against one kept open | 2026-12-03 · `c85cef55` (postgresql) · 2 of 2 rows ran; none failed; all times are diagnostics · [report](result/2026-12-03/repeat-cycles/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
 
 ## fs-store-calls
 
@@ -70,10 +70,10 @@ unless a report says otherwise.
 
 | Benchmark | Group | Measures | What it measures | Latest run |
 | --- | --- | --- | --- | --- |
-| [branch-calls](fs-store-calls/branch-calls/) | file-calls | speed | branch fork, get, publish, list and remove time as the number of Branches grows | 2026-12-02 · `c85cef55` · 15 of 15 rows ran; none failed; all times are diagnostics · [report](result/2026-12-02/branch-calls/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
-| [file-reads](fs-store-calls/file-reads/) | file-calls | speed | file read, stat, list, glob and grep time without a Workspace | 2026-12-02 · `c85cef55` · 8 of 10 rows ran; 2 failed; all times are diagnostics · [report](result/2026-12-02/file-reads/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
-| [file-writes](fs-store-calls/file-writes/) | file-calls | speed | file write, edit, rm, mkdir, mv, cp and apply time, one Commit each | 2026-12-02 · `c85cef55` · 10 of 10 rows ran; none failed; all times are diagnostics · [report](result/2026-12-02/file-writes/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
-| [history-reads](fs-store-calls/history-reads/) | file-calls | speed | commit list, get and diff, file history, read --at and blame time as history grows | 2026-12-02 · `c85cef55` · 18 of 18 rows ran; none failed; all times are diagnostics · [report](result/2026-12-02/history-reads/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
+| [branch-calls](fs-store-calls/branch-calls/) | file-calls | speed | branch fork, get, publish, list and remove time as the number of Branches grows | 2026-12-03 · `c85cef55` (postgresql) · 15 of 15 rows ran; none failed; all times are diagnostics · [report](result/2026-12-03/branch-calls/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
+| [file-reads](fs-store-calls/file-reads/) | file-calls | speed | file read, stat, list, glob and grep time without a Workspace | 2026-12-03 · `c85cef55` (postgresql) · 7 of 10 rows ran; 3 failed; all times are diagnostics · [report](result/2026-12-03/file-reads/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
+| [file-writes](fs-store-calls/file-writes/) | file-calls | speed | file write, edit, rm, mkdir, mv, cp and apply time, one Commit each | 2026-12-03 · `c85cef55` (postgresql) · 10 of 10 rows ran; none failed; all times are diagnostics · [report](result/2026-12-03/file-writes/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
+| [history-reads](fs-store-calls/history-reads/) | file-calls | speed | commit list, get and diff, file history, read --at and blame time as history grows | 2026-12-03 · `c85cef55` (postgresql) · 18 of 18 rows ran; none failed; all times are diagnostics · [report](result/2026-12-03/history-reads/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
 
 ## fs-basic
 
@@ -81,9 +81,9 @@ unless a report says otherwise.
 
 | Benchmark | Group | Measures | What it measures | Latest run |
 | --- | --- | --- | --- | --- |
-| [fio](fs-basic/fio/) | workspace | speed | sequential and random file I/O time | 2026-12-02 · `c85cef55` · 4 of 4 rows ran; none failed; all times are diagnostics · [report](result/2026-12-02/fio/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
-| [mdtest](fs-basic/mdtest/) | workspace | speed | create, stat and remove time for 512 empty files or directories | 2026-12-02 · `c85cef55` · 2 of 2 rows ran; none failed; all times are diagnostics · [report](result/2026-12-02/mdtest/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
-| [smallfile](fs-basic/smallfile/) | workspace | speed | two-worker small-file create, read, stat, rename and delete time | 2026-12-02 · `c85cef55` · 5 of 5 rows ran; none failed; all times are diagnostics · [report](result/2026-12-02/smallfile/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
+| [fio](fs-basic/fio/) | workspace | speed | sequential and random file I/O time | 2026-12-03 · `c85cef55` (postgresql) · 4 of 4 rows ran; none failed; all times are diagnostics · [report](result/2026-12-03/fio/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
+| [mdtest](fs-basic/mdtest/) | workspace | speed | create, stat and remove time for 512 empty files or directories | 2026-12-03 · `c85cef55` (postgresql) · 2 of 2 rows ran; none failed; all times are diagnostics · [report](result/2026-12-03/mdtest/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
+| [smallfile](fs-basic/smallfile/) | workspace | speed | two-worker small-file create, read, stat, rename and delete time | 2026-12-03 · `c85cef55` (postgresql) · 5 of 5 rows ran; none failed; all times are diagnostics · [report](result/2026-12-03/smallfile/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
 <!-- index:end -->
 
 ## Layout

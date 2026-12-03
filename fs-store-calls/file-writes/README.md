@@ -20,5 +20,6 @@ python3 fs-store-calls/file-writes/src/run.py --env <env.json>
 <!-- runs:begin -->
 | Date | LayerFS commit | Outcome | Report |
 | --- | --- | --- | --- |
+| 2026-12-03 | `c85cef5569` (postgresql) | 10 of 10 rows ran; none failed; all times are diagnostics | [report](../../result/2026-12-03/file-writes/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
 | 2026-12-02 | `c85cef5569` | 10 of 10 rows ran; none failed; all times are diagnostics | [report](../../result/2026-12-02/file-writes/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
 <!-- runs:end -->

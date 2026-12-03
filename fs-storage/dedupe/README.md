@@ -20,5 +20,6 @@ python3 fs-storage/dedupe/src/run.py --env <env.json>
 <!-- runs:begin -->
 | Date | LayerFS commit | Outcome | Report |
 | --- | --- | --- | --- |
+| 2026-12-03 | `c85cef5569` (postgresql) | 3 of 3 rows ran; none failed | [report](../../result/2026-12-03/dedupe/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
 | 2026-12-02 | `c85cef5569` | 3 of 3 rows ran; none failed | [report](../../result/2026-12-02/dedupe/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
 <!-- runs:end -->
