@@ -37,6 +37,8 @@ from shared.src.store import (
     validate_pg_identifier,
 )
 from shared.src.runner import (
+    CycleTiming,
+    RepeatCyclesRowResult,
     StorageCommitEntry,
     StorageCompactInfo,
     StorageRowResult,
@@ -309,6 +311,55 @@ class SharedRunnerTests(unittest.TestCase):
         self.assertFalse(grows_with_size([1.0, 2.5, 4.0]))  # >2x but <= 5ms delta
         self.assertFalse(grows_with_size([10.0, 15.0, 19.0]))  # >5ms delta but <= 2x
         self.assertTrue(grows_with_size([10.0, 15.0, 21.0]))  # >2x and >5ms delta
+
+    def test_report_wall_time_and_cycle_totals(self) -> None:
+        h0 = HostMetrics(0.5, 100.0, 90.0, monotonic_s=1000.0)
+        h1 = HostMetrics(0.6, 99.5, 89.5, monotonic_s=1042.25)
+        md = render_workspace_speed_report(
+            batch="fs-workspace-lifecycle",
+            suite="repeat-cycles",
+            issue=220,
+            date_str="2026-12-02",
+            identity=self.identity,
+            host_start=h0,
+            host_end=h1,
+            command_str="python3 run.py",
+            rows=[],
+            observations=["Obs"],
+            limitations=["Lim"],
+            cleanup=CampaignCleanup(),
+            repeat_rows=[
+                RepeatCyclesRowResult(
+                    "W1",
+                    "2 cycles",
+                    True,
+                    cycles=[CycleTiming(1, 5.0, 6.0, 7.0, 3.0), CycleTiming(2, 4.0, 5.0, 6.0, 2.0)],
+                    mount_ms=9.0,
+                    exec_ms=11.0,
+                    commit_ms=13.0,
+                    unmount_ms=5.0,
+                )
+            ],
+        )
+        self.assertIn("| Wall time | 42.2 s for the whole suite", md)
+        self.assertIn("| W1 | 2 cycles, total | 9.0 | 11.0 | 13.0 | 5.0 |", md)
+        self.assertIn("Each time above is the sum over all cycles, not one call", md)
+
+        no_clock = render_workspace_speed_report(
+            batch="fs-workspace-one-shot",
+            suite="large-file-edit",
+            issue=219,
+            date_str="2026-12-02",
+            identity=self.identity,
+            host_start=HostMetrics(0.5, 100.0, 90.0),
+            host_end=HostMetrics(0.6, 99.5, 89.5),
+            command_str="python3 run.py",
+            rows=[WorkspaceRowResult("E1", "1 MiB", True, 10.0, 5.0, 12.0, 4.0)],
+            observations=["Obs"],
+            limitations=["Lim"],
+            cleanup=CampaignCleanup(),
+        )
+        self.assertIn("| Wall time | not recorded |", no_clock)
 
     def test_generators_and_seeded_edits(self) -> None:
         tiny_dir = self.tmp / "tiny"

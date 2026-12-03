@@ -23,8 +23,10 @@ Times in ms, from the four CLI calls. A row whose command exited nonzero shows `
 
 | Case | Size | Mount | Exec | Commit | Unmount |
 | --- | --- | ---: | ---: | ---: | ---: |
-| W1 | 20 cycles | 121.3 | 144.3 | 124.9 | 75.0 |
-| W2 | 20 cycles | 32.6 | 152.1 | 123.8 | 4.6 |
+| W1 | 20 cycles, total | 121.3 | 144.3 | 124.9 | 75.0 |
+| W2 | 20 cycles, total | 32.6 | 152.1 | 123.8 | 4.6 |
+
+Each time above is the sum over all cycles, not one call; the Cycles tables give each call.
 
 ### Cycles
 

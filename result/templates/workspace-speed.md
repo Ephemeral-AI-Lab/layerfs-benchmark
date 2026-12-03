@@ -18,6 +18,7 @@ All times are diagnostics: caches are left as each row's setup leaves them, not 
 | Store | SQLite, `normal` profile, on the `docker` machine |
 | Host load | 1-minute load average `<start>` → `<end>` |
 | Free disk | host `<GB>` → `<GB>`; Docker `<GiB>` → `<GiB>` |
+| Wall time | `<s>` s for the whole suite: every row's preparation, timed calls and cleanup |
 | Runner | `shared/` at `<layerfs-benchmark commit>`; `<exact command>` |
 
 ## Results
@@ -27,6 +28,8 @@ Times in ms, from the four CLI calls. A row whose command exited nonzero shows `
 | Case | Size | Mount | Exec | Commit | Unmount |
 | --- | --- | ---: | ---: | ---: | ---: |
 | <case> | <size or —> | <ms> | <ms> | <ms> | <ms> |
+
+*`repeat-cycles` only:* the size is `<n> cycles, total`, and each time is the sum over all cycles, not one call; add the line "Each time above is the sum over all cycles, not one call; the Cycles tables give each call."
 
 ### By size
 
