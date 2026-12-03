@@ -15,6 +15,7 @@ All times are diagnostics: caches are left as each row's setup leaves them, not 
 | Store | PostgreSQL 17.12 (`postgres:17.12`, `sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9`), `synchronous_commit=local`, server in Docker on `127.0.0.1:54329` (`--cpus 4`, `--memory 4g`) |
 | Host load | 1-minute load average 0.99 → 0.91 |
 | Free disk | host 1009.3 GB → 1009.4 GB; Docker 940.0 GiB → 940.0 GiB |
+| Wall time | 8.0 s for the whole suite: every row's preparation, timed calls and cleanup (batch timer) |
 | Runner | `shared/` at `b92beeb`; `python3 fs-workspace-lifecycle/repeat-cycles/src/run.py --env /bench/campaign-2026-12-02/env.json --store postgresql` |
 
 ## Results
@@ -23,8 +24,10 @@ Times in ms, from the four CLI calls. A row whose command exited nonzero shows `
 
 | Case | Size | Mount | Exec | Commit | Unmount |
 | --- | --- | ---: | ---: | ---: | ---: |
-| W1 | 20 cycles | 297.0 | 165.7 | 354.6 | 127.8 |
-| W2 | 20 cycles | 117.3 | 162.8 | 342.2 | 5.9 |
+| W1 | 20 cycles, total | 297.0 | 165.7 | 354.6 | 127.8 |
+| W2 | 20 cycles, total | 117.3 | 162.8 | 342.2 | 5.9 |
+
+Each time above is the sum over all cycles, not one call; the Cycles tables give each call.
 
 ### Cycles
 

@@ -15,6 +15,7 @@ All times are diagnostics: caches are left as each row's setup leaves them, not 
 | Store | PostgreSQL 17.12 (`postgres:17.12`, `sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9`), `synchronous_commit=local`, server in Docker on `127.0.0.1:54329` (`--cpus 4`, `--memory 4g`) |
 | Host load | 1-minute load average 1.11 → 1.36 |
 | Free disk | host 1009.4 GB → 1008.9 GB; Docker 940.1 GiB → 939.6 GiB |
+| Wall time | 95.0 s for the whole suite: every row's preparation, timed calls and cleanup (batch timer) |
 | Runner | `shared/` at `b92beeb`; `python3 fs-workspace-one-shot/git-status/src/run.py --env /bench/campaign-2026-12-02/env.json --store postgresql` |
 
 ## Results
