@@ -18,6 +18,7 @@ from typing import Any, Callable
 from .cli import CallResult, LayerFSCLI, RunIdentity
 from .generators import PrepResult
 from .resources import CampaignCleanup, ResourceTracker, make_row_names
+from .store import StoreBackend
 
 
 @dataclass
@@ -123,9 +124,9 @@ class StorageCompactInfo:
     after_branches: int
     freed_bytes: int
     dead_bytes: int
-    reusable_bytes: int
-    peak_temp_bytes: int
-    residue_bytes: int
+    reusable_bytes: int | None
+    peak_temp_bytes: int | None
+    residue_bytes: int | None
     zero_reasons: Any
 
 
@@ -171,10 +172,11 @@ def run_workspace_one_shot(
     budget_s: float = 15.0,
     run_commit: bool = True,
     tool_parser: Callable[[str, str], list[tuple[str, str]]] | None = None,
+    backend: StoreBackend | None = None,
 ) -> WorkspaceRowResult:
     """Run one Sandbox -> Mount -> Exec -> Commit -> Unmount row on its own Store."""
     store, project, sandbox = make_row_names(suite, case, size)
-    tracker = ResourceTracker()
+    tracker = ResourceTracker(backend=backend)
     row_label = f"{case}/{size}" if size and size != "—" else case
     prep_ms = 0.0
 
@@ -309,10 +311,11 @@ def run_repeat_cycles(
     command_for_cycle: Callable[[int], str],
     prepare_fn: Callable[[LayerFSCLI, ResourceTracker, str, str], PrepResult],
     budget_s: float = 15.0,
+    backend: StoreBackend | None = None,
 ) -> RepeatCyclesRowResult:
     """Run W1 (mount/exec/commit/unmount per cycle) or W2 (kept open, exec/commit per cycle)."""
     store, project, sandbox = make_row_names(suite, case, f"c{cycles}")
-    tracker = ResourceTracker()
+    tracker = ResourceTracker(backend=backend)
     prep_ms = 0.0
 
     try:
@@ -552,10 +555,11 @@ def run_concurrent_commits(
     edit_cmd_fn: Callable[[str], str],
     prepare_fn: Callable[[LayerFSCLI, ResourceTracker, str, str], PrepResult],
     budget_s: float = 15.0,
+    backend: StoreBackend | None = None,
 ) -> ConcurrentCommitsRowResult:
     """Measure one Commit alone plus K Workspaces committing simultaneously."""
     store, project, sandbox = make_row_names(suite, case, f"k{k}")
-    tracker = ResourceTracker()
+    tracker = ResourceTracker(backend=backend)
     prep_ms = 0.0
 
     try:
@@ -724,10 +728,11 @@ def run_store_call(
     prepare_fn: Callable[[LayerFSCLI, ResourceTracker, str, str], tuple[PrepResult, list[str], bytes | None]],
     paged: bool = False,
     budget_s: float = 15.0,
+    backend: StoreBackend | None = None,
 ) -> StoreCallRowResult:
     """Time one Store CLI call (no Sandbox/mount), exhausting all pages when `paged=True`."""
     store, project, _ = make_row_names(suite, case, size)
-    tracker = ResourceTracker()
+    tracker = ResourceTracker(backend=backend)
     row_label = f"{case}/{size}" if size and size != "—" else case
     prep_ms = 0.0
 
@@ -793,14 +798,25 @@ def run_store_call(
         cleanup_agg.record_tracker(row_label, tracker, recs)
 
 
-def probe_store_stats(cli: LayerFSCLI, store: str, *, timeout_s: float = 60.0) -> tuple[bool, dict[str, Any], str]:
-    """Read `store get <s> --with stats` and return `(ok, stats_dict, error)`."""
+def probe_store_stats(
+    cli: LayerFSCLI,
+    store: str,
+    *,
+    backend: StoreBackend | None = None,
+    timeout_s: float = 60.0,
+) -> tuple[bool, dict[str, Any], str]:
+    """Read `store get <s> --with stats` and resolve Store `size` via `backend` (`pg_database_size` on PG)."""
     res = cli.call(["store", "get", store, "--with", "stats"], timeout_s=timeout_s)
     if not res.ok:
         return False, {}, f"store get --with stats: {res.error}"
     if not isinstance(res.data, dict):
         return False, {}, "store get --with stats: non-object JSON"
-    stats = res.data.get("stats") if isinstance(res.data.get("stats"), dict) else res.data
+    stats = dict(res.data.get("stats") if isinstance(res.data.get("stats"), dict) else res.data)
+    if backend is not None:
+        ok_sz, sz_bytes, err_sz = backend.store_size_bytes(cli, store, stats, timeout_s=timeout_s)
+        if not ok_sz:
+            return False, {}, err_sz
+        stats["size"] = sz_bytes
     return True, stats, ""
 
 

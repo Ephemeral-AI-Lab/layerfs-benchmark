@@ -48,6 +48,41 @@ def fmt_mb(value: float | None) -> str:
     return f"{value:.2f}"
 
 
+def _fmt_opt_int(value: int | None) -> str:
+    if value is None:
+        return "null"
+    return f"{value:,}"
+
+
+_PG_SYNC_NOTE = (
+    "PostgreSQL Store uses `synchronous_commit=local`: each Commit waits for the server's "
+    "disk sync, whereas a SQLite `normal` Commit does not."
+)
+_PG_CALL_ROUTE_NOTE = (
+    "Direct Store calls (`fs-store-calls`) run in the CLI's own process against the PostgreSQL "
+    "server; on SQLite they go through the `docker` machine's worker. Those tables compare different routes."
+)
+_PG_STORAGE_NOTE = (
+    "Store bytes are PostgreSQL database pages (`pg_database_size`) against a SQLite file: "
+    "compare them as a direction only."
+)
+
+
+def _with_pg_notes(identity: RunIdentity, limitations: list[str], *, kind: str) -> list[str]:
+    out = list(limitations)
+    if identity.store_backend != "postgresql":
+        return out
+    notes = [_PG_SYNC_NOTE]
+    if kind == "call":
+        notes.append(_PG_CALL_ROUTE_NOTE)
+    elif kind == "storage":
+        notes.append(_PG_STORAGE_NOTE)
+    for note in notes:
+        if note not in out:
+            out.append(note)
+    return out
+
+
 def _fmt_disk(start: HostMetrics, end: HostMetrics) -> str:
     d_start = f"{start.docker_free_gib:.1f}" if start.docker_free_gib is not None else "n/a"
     d_end = f"{end.docker_free_gib:.1f}" if end.docker_free_gib is not None else "n/a"
@@ -304,7 +339,7 @@ def render_workspace_speed_report(
             lines.append(f"| {case_id} | {sz} | {out} | {safe_reason} |")
 
     lines.extend(["", "## Limitations", ""])
-    for lim in limitations:
+    for lim in _with_pg_notes(identity, limitations, kind="workspace"):
         lines.append(f"- {lim}")
 
     lines.extend(["", "## Cleanup", "", cleanup.render(), ""])
@@ -339,6 +374,11 @@ def render_call_speed_report(
         f"all times are diagnostics.**"
     )
 
+    store_row = (
+        identity.store_spec
+        if identity.store_backend == "postgresql"
+        else f"{identity.store_spec} ({_fmt_machine_row(identity)})"
+    )
     lines: list[str] = [
         f"# {suite} — {date_str}",
         "",
@@ -352,7 +392,7 @@ def render_call_speed_report(
         "| --- | --- |",
         f"| Suite | `{batch}` / `{suite}`, spec [layerfs-project#{issue}](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/{issue}) |",
         f"| LayerFS | {_fmt_layerfs_row(identity)} |",
-        f"| Store | {identity.store_spec} ({_fmt_machine_row(identity)}) |",
+        f"| Store | {store_row} |",
         f"| Host load | 1-minute load average {host_start.load_1m:.2f} → {host_end.load_1m:.2f} |",
         f"| Free disk | {_fmt_disk(host_start, host_end)} |",
         f"| Runner | `shared/` at `{_fmt_runner_commit(identity)}`; `{command_str}` |",
@@ -426,7 +466,7 @@ def render_call_speed_report(
             lines.append(f"| {r.case} | {r.size} | {r.outcome} | {safe_reason} |")
 
     lines.extend(["", "## Limitations", ""])
-    for lim in limitations:
+    for lim in _with_pg_notes(identity, limitations, kind="call"):
         lines.append(f"- {lim}")
 
     lines.extend(["", "## Cleanup", "", cleanup.render(), ""])
@@ -454,12 +494,29 @@ def render_storage_report(
     ran = total - len(failed)
     outcome_line = f"**{ran} of {total} rows ran; {'none failed' if not failed else f'{len(failed)} failed'}.**"
 
+    is_pg = identity.store_backend == "postgresql"
+    store_line = (
+        identity.store_spec
+        if is_pg
+        else "SQLite, `normal` profile, on this computer (file and init routes) or the `docker` machine (Workspace route), per the Route column"
+    )
+    size_source_note = (
+        "Nothing is timed. Bytes come from `pg_database_size` (Store `size`), `store get --with stats`, and `commit list --detail`; the Store's own `dedupe` field is not used."
+        if is_pg
+        else "Nothing is timed. Bytes come from `store get --with stats` and `commit list --detail`; the Store's own `dedupe` field is not used."
+    )
+    stored_legend = (
+        "- Raw = Σ Commit `size`. Stored = final Store `size` − empty-Store `size` (PostgreSQL `pg_database_size`)."
+        if is_pg
+        else "- Raw = Σ Commit `size`. Stored = final Store `size` − empty-Store `size` (SQLite file + WAL)."
+    )
+
     lines: list[str] = [
         f"# {suite} — {date_str}",
         "",
         outcome_line,
         "",
-        "Nothing is timed. Bytes come from `store get --with stats` and `commit list --detail`; the Store's own `dedupe` field is not used.",
+        size_source_note,
         "",
         "## Run",
         "",
@@ -469,7 +526,7 @@ def render_storage_report(
         f"| LayerFS | {_fmt_layerfs_row(identity)} |",
         f"| Image | {_fmt_image_row(identity)} |",
         f"| Machine | {_fmt_machine_row(identity)} |",
-        "| Store | SQLite, `normal` profile, on this computer (file and init routes) or the `docker` machine (Workspace route), per the Route column |",
+        f"| Store | {store_line} |",
         f"| Host load | 1-minute load average {host_start.load_1m:.2f} → {host_end.load_1m:.2f} |",
         f"| Free disk | {_fmt_disk(host_start, host_end)} |",
         f"| Runner | `shared/` at `{_fmt_runner_commit(identity)}`; `{command_str}` |",
@@ -492,7 +549,7 @@ def render_storage_report(
     lines.extend(
         [
             "",
-            "- Raw = Σ Commit `size`. Stored = final Store `size` − empty-Store `size` (SQLite file + WAL).",
+            stored_legend,
             "- Dedup = Raw ÷ Σ `new_canonical_bytes`. Compression = Σ `new_canonical_bytes` ÷ Σ `new_stored_bytes`.",
             "- Whole-file unique = what an overlayfs or Docker-layer copy-up would store.",
             "",
@@ -534,7 +591,7 @@ def render_storage_report(
                     f"| `stored_bytes` | {cp.before_stored_b:,} | {cp.after_stored_b:,} |",
                     f"| Branches | {cp.before_branches} | {cp.after_branches} |",
                     "",
-                    f"`store compact` answer: `freed_bytes` {cp.freed_bytes:,}, `dead_bytes` {cp.dead_bytes:,}, `reusable_bytes` {cp.reusable_bytes:,}, `peak_temp_bytes` {cp.peak_temp_bytes:,}, `residue_bytes` {cp.residue_bytes:,}, `zero_reasons` `{cp.zero_reasons}`.",
+                    f"`store compact` answer: `freed_bytes` {cp.freed_bytes:,}, `dead_bytes` {cp.dead_bytes:,}, `reusable_bytes` {_fmt_opt_int(cp.reusable_bytes)}, `peak_temp_bytes` {_fmt_opt_int(cp.peak_temp_bytes)}, `residue_bytes` {_fmt_opt_int(cp.residue_bytes)}, `zero_reasons` `{cp.zero_reasons}`.",
                 ]
             )
 
@@ -559,7 +616,7 @@ def render_storage_report(
             lines.append(f"| {r.case} | — | {r.outcome} | {safe_reason} |")
 
     lines.extend(["", "## Limitations", ""])
-    for lim in limitations:
+    for lim in _with_pg_notes(identity, limitations, kind="storage"):
         lines.append(f"- {lim}")
 
     lines.extend(["", "## Cleanup", "", cleanup.render(), ""])
@@ -572,9 +629,12 @@ def write_report(
     suite: str,
     full_sha: str,
     markdown: str,
+    *,
+    campaign: str | None = None,
 ) -> Path:
-    """Write `result/<date>/<suite>/<full-layerfs-sha>/report.md`."""
-    dest = Path(repo_root) / "result" / date_str / suite / full_sha / "report.md"
+    """Write `result/<date>/<suite>/<full-sha>/[<campaign>/]report.md`."""
+    base = Path(repo_root) / "result" / date_str / suite / full_sha
+    dest = (base / campaign / "report.md") if campaign else (base / "report.md")
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(markdown, encoding="utf-8", newline="\n")
     return dest
@@ -586,9 +646,12 @@ def save_local_evidence(
     suite: str,
     full_sha: str,
     payload: Any,
+    *,
+    campaign: str | None = None,
 ) -> Path:
     """Persist detailed receipts/raw rows under ignored `.benchmark/runs/`."""
-    dest = Path(repo_root) / ".benchmark" / "runs" / date_str / suite / full_sha / "evidence.json"
+    base = Path(repo_root) / ".benchmark" / "runs" / date_str / suite / full_sha
+    dest = (base / campaign / "evidence.json") if campaign else (base / "evidence.json")
     dest.parent.mkdir(parents=True, exist_ok=True)
     def _default(obj: Any) -> Any:
         if hasattr(obj, "__dataclass_fields__"):

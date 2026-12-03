@@ -16,7 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from shared.src.cli import LayerFSCLI, capture_host_metrics, load_env_metadata
+from shared.src.cli import LayerFSCLI, capture_host_metrics
 from shared.src.generators import (
     ALT_IV_HEX,
     ALT_KEY_HEX,
@@ -36,6 +36,7 @@ from shared.src.runner import (
     probe_commits_detail,
     probe_store_stats,
 )
+from shared.src.store import StoreBackend, add_store_arg, format_run_command, resolve_store_context
 
 
 def _generate_text_corpus(seed: int = 1) -> list[list[str]]:
@@ -82,11 +83,12 @@ def _run_text_delta_case(
     route: str,  # "file" | "workspace"
     initial_files: list[list[str]],
     versions: list[list[str]],
+    backend: StoreBackend,
     *,
     record_cleanup: bool = True,
 ) -> StorageRowResult:
     store, project, sandbox = make_row_names("deltas", f"{case_id}{route[:2]}")
-    tracker = ResourceTracker()
+    tracker = ResourceTracker(backend=backend)
     wfu = WholeFileUniqueTracker()
     try:
         with tempfile.TemporaryDirectory(prefix=f"lfs-{case_id}-") as tmp_dir:
@@ -99,11 +101,10 @@ def _run_text_delta_case(
                 (init_dir / cur_names[i]).write_text(txt, encoding="utf-8")
                 wfu.add_text(txt)
 
-            res = cli.call(["store", "create", store], timeout_s=60.0)
+            res = backend.create(cli, tracker, store, timeout_s=60.0)
             if not res.ok:
                 return StorageRowResult(case_id, route, 21, False, outcome="failed", reason=f"store create: {res.error}")
-            tracker.add_store(store)
-            ok, empty_st, err = probe_store_stats(cli, store)
+            ok, empty_st, err = probe_store_stats(cli, store, backend=backend)
             if not ok:
                 return StorageRowResult(case_id, route, 21, False, outcome="failed", reason=err)
             empty_size = int(empty_st.get("size", 0))
@@ -111,7 +112,7 @@ def _run_text_delta_case(
             res = cli.call(["project", "init", f"{store}/{project}", str(init_dir)], timeout_s=120.0)
             if not res.ok:
                 return StorageRowResult(case_id, route, 21, False, outcome="failed", reason=f"project init: {res.error}")
-            ok, st_init, err = probe_store_stats(cli, store)
+            ok, st_init, err = probe_store_stats(cli, store, backend=backend)
             if not ok:
                 return StorageRowResult(case_id, route, 21, False, outcome="failed", reason=err)
             sizes_after: list[int] = [int(st_init.get("size", 0))]
@@ -144,14 +145,14 @@ def _run_text_delta_case(
                     res = cli.call(["file", "apply", f"{store}/{project}", "lane", "--from", str(cf)], timeout_s=120.0)
                     if not res.ok:
                         return StorageRowResult(case_id, route, 21, False, outcome="failed", reason=f"apply #{step_idx}: {res.error}")
-                    ok, st, err = probe_store_stats(cli, store)
+                    ok, st, err = probe_store_stats(cli, store, backend=backend)
                     if not ok:
                         return StorageRowResult(case_id, route, 21, False, outcome="failed", reason=err)
                     sizes_after.append(int(st.get("size", 0)))
             else:
-                res = cli.call(["store", "move", store, identity.machine], timeout_s=120.0)
+                res = backend.place_on_machine(cli, store, identity.machine, timeout_s=120.0)
                 if not res.ok:
-                    return StorageRowResult(case_id, route, 21, False, outcome="failed", reason=f"store move: {res.error}")
+                    return StorageRowResult(case_id, route, 21, False, outcome="failed", reason=f"place store: {res.error}")
                 res = cli.call(
                     ["sandbox", "create", sandbox, "--machine", identity.machine, "--image", identity.image_tag],
                     timeout_s=60.0,
@@ -201,7 +202,7 @@ def _run_text_delta_case(
                     c_res = cli.call(["workspace", "commit", ws], timeout_s=60.0)
                     if not c_res.ok:
                         return StorageRowResult(case_id, route, 21, False, outcome="failed", reason=f"commit #{step_idx}: {c_res.error}")
-                    ok, st, err = probe_store_stats(cli, store)
+                    ok, st, err = probe_store_stats(cli, store, backend=backend)
                     if not ok:
                         return StorageRowResult(case_id, route, 21, False, outcome="failed", reason=err)
                     sizes_after.append(int(st.get("size", 0)))
@@ -209,7 +210,7 @@ def _run_text_delta_case(
                 if u_res.ok:
                     tracker.remove_workspace_record(ws)
 
-            ok, final_st, err = probe_store_stats(cli, store)
+            ok, final_st, err = probe_store_stats(cli, store, backend=backend)
             if not ok:
                 return StorageRowResult(case_id, route, 21, False, outcome="failed", reason=err)
             final_size = int(final_st.get("size", 0))
@@ -262,10 +263,16 @@ def _run_text_delta_case(
             cleanup.record_tracker(case_id, tracker, recs)
 
 
-def _run_m06(cli: LayerFSCLI, identity, cleanup: CampaignCleanup, cache_root: Path) -> StorageRowResult:
+def _run_m06(
+    cli: LayerFSCLI,
+    identity,
+    cleanup: CampaignCleanup,
+    cache_root: Path,
+    backend: StoreBackend,
+) -> StorageRowResult:
     """M06: 64 MiB random file + 5 in-place edits in Workspace (6 Commits)."""
     store, project, sandbox = make_row_names("deltas", "M06")
-    tracker = ResourceTracker()
+    tracker = ResourceTracker(backend=backend)
     try:
         src_dir = cache_root / "m06-64m-big-only"
         big = src_dir / "big"
@@ -273,11 +280,10 @@ def _run_m06(cli: LayerFSCLI, identity, cleanup: CampaignCleanup, cache_root: Pa
             src_dir.mkdir(parents=True, exist_ok=True)
             generate_openssl_random_file(big, 64 * 1024 * 1024, key_hex=BIG_KEY_HEX, iv_hex=BIG_IV_HEX)
 
-        res = cli.call(["store", "create", store], timeout_s=60.0)
+        res = backend.create(cli, tracker, store, timeout_s=60.0)
         if not res.ok:
             return StorageRowResult("M06", "workspace", 6, False, outcome="failed", reason=res.error)
-        tracker.add_store(store)
-        ok, empty_st, err = probe_store_stats(cli, store)
+        ok, empty_st, err = probe_store_stats(cli, store, backend=backend)
         if not ok:
             return StorageRowResult("M06", "workspace", 6, False, outcome="failed", reason=err)
         empty_size = int(empty_st.get("size", 0))
@@ -285,15 +291,15 @@ def _run_m06(cli: LayerFSCLI, identity, cleanup: CampaignCleanup, cache_root: Pa
         res = cli.call(["project", "init", f"{store}/{project}", str(src_dir)], timeout_s=180.0)
         if not res.ok:
             return StorageRowResult("M06", "workspace", 6, False, outcome="failed", reason=f"init: {res.error}")
-        ok, st0, err = probe_store_stats(cli, store)
+        ok, st0, err = probe_store_stats(cli, store, backend=backend)
         if not ok:
             return StorageRowResult("M06", "workspace", 6, False, outcome="failed", reason=err)
         sizes_after = [int(st0.get("size", 0))]
 
         if not cli.call(["branch", "fork", f"{store}/{project}", "lane", "main"], timeout_s=60.0).ok:
             return StorageRowResult("M06", "workspace", 6, False, outcome="failed", reason="branch fork failed")
-        if not cli.call(["store", "move", store, identity.machine], timeout_s=180.0).ok:
-            return StorageRowResult("M06", "workspace", 6, False, outcome="failed", reason="store move failed")
+        if not backend.place_on_machine(cli, store, identity.machine, timeout_s=180.0).ok:
+            return StorageRowResult("M06", "workspace", 6, False, outcome="failed", reason="place store failed")
         if not cli.call(["sandbox", "create", sandbox, "--machine", identity.machine, "--image", identity.image_tag], timeout_s=60.0).ok:
             return StorageRowResult("M06", "workspace", 6, False, outcome="failed", reason="sandbox create failed")
         tracker.add_sandbox(sandbox)
@@ -330,7 +336,7 @@ def _run_m06(cli: LayerFSCLI, identity, cleanup: CampaignCleanup, cache_root: Pa
             c_res = cli.call(["workspace", "commit", ws], timeout_s=120.0)
             if not c_res.ok:
                 return StorageRowResult("M06", "workspace", 6, False, outcome="failed", reason=f"commit #{idx}: {c_res.error}")
-            ok, st, err = probe_store_stats(cli, store)
+            ok, st, err = probe_store_stats(cli, store, backend=backend)
             if not ok:
                 return StorageRowResult("M06", "workspace", 6, False, outcome="failed", reason=err)
             sizes_after.append(int(st.get("size", 0)))
@@ -339,7 +345,7 @@ def _run_m06(cli: LayerFSCLI, identity, cleanup: CampaignCleanup, cache_root: Pa
         if u_res.ok:
             tracker.remove_workspace_record(ws)
 
-        ok, final_st, err = probe_store_stats(cli, store)
+        ok, final_st, err = probe_store_stats(cli, store, backend=backend)
         if not ok:
             return StorageRowResult("M06", "workspace", 6, False, outcome="failed", reason=err)
         final_size = int(final_st.get("size", 0))
@@ -423,17 +429,22 @@ def _ensure_m08_sqlite(cache_root: Path) -> tuple[Path, int]:
     return dest, db_path.stat().st_size
 
 
-def _run_m08(cli: LayerFSCLI, identity, cleanup: CampaignCleanup, cache_root: Path) -> StorageRowResult:
+def _run_m08(
+    cli: LayerFSCLI,
+    identity,
+    cleanup: CampaignCleanup,
+    cache_root: Path,
+    backend: StoreBackend,
+) -> StorageRowResult:
     """M08: ~33.5 MB SQLite DB, 10 Commits updating 1% of rows, then VACUUM (12 Commits)."""
     store, project, sandbox = make_row_names("deltas", "M08")
-    tracker = ResourceTracker()
+    tracker = ResourceTracker(backend=backend)
     try:
         src_dir, db_size = _ensure_m08_sqlite(cache_root)
-        res = cli.call(["store", "create", store], timeout_s=60.0)
+        res = backend.create(cli, tracker, store, timeout_s=60.0)
         if not res.ok:
             return StorageRowResult("M08", "workspace", 12, False, outcome="failed", reason=res.error)
-        tracker.add_store(store)
-        ok, empty_st, err = probe_store_stats(cli, store)
+        ok, empty_st, err = probe_store_stats(cli, store, backend=backend)
         if not ok:
             return StorageRowResult("M08", "workspace", 12, False, outcome="failed", reason=err)
         empty_size = int(empty_st.get("size", 0))
@@ -441,15 +452,15 @@ def _run_m08(cli: LayerFSCLI, identity, cleanup: CampaignCleanup, cache_root: Pa
         res = cli.call(["project", "init", f"{store}/{project}", str(src_dir)], timeout_s=120.0)
         if not res.ok:
             return StorageRowResult("M08", "workspace", 12, False, outcome="failed", reason=f"init: {res.error}")
-        ok, st0, err = probe_store_stats(cli, store)
+        ok, st0, err = probe_store_stats(cli, store, backend=backend)
         if not ok:
             return StorageRowResult("M08", "workspace", 12, False, outcome="failed", reason=err)
         sizes_after = [int(st0.get("size", 0))]
 
         if not cli.call(["branch", "fork", f"{store}/{project}", "lane", "main"], timeout_s=60.0).ok:
             return StorageRowResult("M08", "workspace", 12, False, outcome="failed", reason="branch fork failed")
-        if not cli.call(["store", "move", store, identity.machine], timeout_s=120.0).ok:
-            return StorageRowResult("M08", "workspace", 12, False, outcome="failed", reason="store move failed")
+        if not backend.place_on_machine(cli, store, identity.machine, timeout_s=120.0).ok:
+            return StorageRowResult("M08", "workspace", 12, False, outcome="failed", reason="place store failed")
         if not cli.call(["sandbox", "create", sandbox, "--machine", identity.machine, "--image", identity.image_tag], timeout_s=60.0).ok:
             return StorageRowResult("M08", "workspace", 12, False, outcome="failed", reason="sandbox create failed")
         tracker.add_sandbox(sandbox)
@@ -469,7 +480,7 @@ def _run_m08(cli: LayerFSCLI, identity, cleanup: CampaignCleanup, cache_root: Pa
             c_res = cli.call(["workspace", "commit", ws], timeout_s=120.0)
             if not c_res.ok:
                 return StorageRowResult("M08", "workspace", 12, False, outcome="failed", reason=f"commit #{step}: {c_res.error}")
-            ok, st, err = probe_store_stats(cli, store)
+            ok, st, err = probe_store_stats(cli, store, backend=backend)
             if not ok:
                 return StorageRowResult("M08", "workspace", 12, False, outcome="failed", reason=err)
             sizes_after.append(int(st.get("size", 0)))
@@ -481,7 +492,7 @@ def _run_m08(cli: LayerFSCLI, identity, cleanup: CampaignCleanup, cache_root: Pa
         c_res = cli.call(["workspace", "commit", ws], timeout_s=120.0)
         if not c_res.ok:
             return StorageRowResult("M08", "workspace", 12, False, outcome="failed", reason=f"vacuum commit: {c_res.error}")
-        ok, st, err = probe_store_stats(cli, store)
+        ok, st, err = probe_store_stats(cli, store, backend=backend)
         if not ok:
             return StorageRowResult("M08", "workspace", 12, False, outcome="failed", reason=err)
         sizes_after.append(int(st.get("size", 0)))
@@ -490,7 +501,7 @@ def _run_m08(cli: LayerFSCLI, identity, cleanup: CampaignCleanup, cache_root: Pa
         if u_res.ok:
             tracker.remove_workspace_record(ws)
 
-        ok, final_st, err = probe_store_stats(cli, store)
+        ok, final_st, err = probe_store_stats(cli, store, backend=backend)
         if not ok:
             return StorageRowResult("M08", "workspace", 12, False, outcome="failed", reason=err)
         final_size = int(final_st.get("size", 0))
@@ -545,10 +556,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--env", required=True, help="Path to campaign env.json")
     parser.add_argument("--date", default=date.today().isoformat(), help="Report date YYYY-MM-DD")
     parser.add_argument("--input-cache", default="/tmp/layerfs-bench-inputs", help="Read-only closed input cache dir")
+    add_store_arg(parser)
     args = parser.parse_args(argv)
 
-    cli_path, layerfs_root, bundle_dir, identity = load_env_metadata(args.env)
-    cli = LayerFSCLI(cli_path, layerfs_root, bundle_dir=bundle_dir)
+    cli, identity, backend = resolve_store_context(args.env, args.store)
     cache_root = Path(args.input_cache)
     cache_root.mkdir(parents=True, exist_ok=True)
     cleanup = CampaignCleanup()
@@ -559,8 +570,8 @@ def main(argv: list[str] | None = None) -> int:
 
     # Pre-check (#221): M03 file route vs workspace route
     print("[deltas] running one-time M03 file-vs-workspace route pre-check...", flush=True)
-    pre_file = _run_text_delta_case(cli, identity, cleanup, "M03-pre-file", "overwrite", "file", initial_files, versions, record_cleanup=True)
-    pre_ws = _run_text_delta_case(cli, identity, cleanup, "M03-pre-ws", "overwrite", "workspace", initial_files, versions, record_cleanup=True)
+    pre_file = _run_text_delta_case(cli, identity, cleanup, "M03-pre-file", "overwrite", "file", initial_files, versions, backend, record_cleanup=True)
+    pre_ws = _run_text_delta_case(cli, identity, cleanup, "M03-pre-ws", "overwrite", "workspace", initial_files, versions, backend, record_cleanup=True)
     file_new_stored = sum(c.new_stored_b for c in pre_file.per_commit) if pre_file.ok else -1
     ws_new_stored = sum(c.new_stored_b for c in pre_ws.per_commit) if pre_ws.ok else -1
     diff_pct = (
@@ -582,16 +593,16 @@ def main(argv: list[str] | None = None) -> int:
     for cid, mode in (("M03", "overwrite"), ("M04", "temp_mv"), ("M05", "new_rm")):
         case_route = "workspace" if cid == "M04" else text_route
         print(f"[deltas] running {cid} via {case_route}...", flush=True)
-        r = _run_text_delta_case(cli, identity, cleanup, cid, mode, case_route, initial_files, versions)
+        r = _run_text_delta_case(cli, identity, cleanup, cid, mode, case_route, initial_files, versions, backend)
         rows.append(r)
         print(f"[deltas] {cid}: ok={r.ok} raw={fmt_mb(r.raw_mb)}MB stored={fmt_mb(r.stored_mb)}MB", flush=True)
 
     print("[deltas] running M06...", flush=True)
-    rows.append(_run_m06(cli, identity, cleanup, cache_root))
+    rows.append(_run_m06(cli, identity, cleanup, cache_root, backend))
     print(f"[deltas] M06: ok={rows[-1].ok} raw={fmt_mb(rows[-1].raw_mb)}MB stored={fmt_mb(rows[-1].stored_mb)}MB", flush=True)
 
     print("[deltas] running M08...", flush=True)
-    rows.append(_run_m08(cli, identity, cleanup, cache_root))
+    rows.append(_run_m08(cli, identity, cleanup, cache_root, backend))
     print(f"[deltas] M08: ok={rows[-1].ok} raw={fmt_mb(rows[-1].raw_mb)}MB stored={fmt_mb(rows[-1].stored_mb)}MB", flush=True)
 
     host_end = capture_host_metrics()
@@ -624,14 +635,14 @@ def main(argv: list[str] | None = None) -> int:
         identity=identity,
         host_start=host_start,
         host_end=host_end,
-        command_str=f"python3 fs-storage/deltas/src/run.py --env {args.env}",
+        command_str=format_run_command("fs-storage/deltas/src/run.py", args.env, args.store),
         rows=rows,
         observations=obs,
         limitations=limitations,
         cleanup=cleanup,
     )
-    report_path = write_report(REPO_ROOT, args.date, "deltas", identity.layerfs_commit, md)
-    save_local_evidence(REPO_ROOT, args.date, "deltas", identity.layerfs_commit, {"precheck": precheck_note, "rows": rows})
+    report_path = write_report(REPO_ROOT, args.date, "deltas", identity.layerfs_commit, md, campaign=backend.campaign)
+    save_local_evidence(REPO_ROOT, args.date, "deltas", identity.layerfs_commit, {"precheck": precheck_note, "rows": rows}, campaign=backend.campaign)
     print(f"[deltas] report written to {report_path}", flush=True)
     return 0
 

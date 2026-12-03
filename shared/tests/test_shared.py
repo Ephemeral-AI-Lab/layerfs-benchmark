@@ -24,8 +24,18 @@ from shared.src.report import (
     render_call_speed_report,
     render_storage_report,
     render_workspace_speed_report,
+    write_report,
 )
 from shared.src.resources import CampaignCleanup, ResourceTracker
+from shared.src.store import (
+    PostgresConfig,
+    PostgresStoreBackend,
+    SqliteStoreBackend,
+    add_store_arg,
+    format_run_command,
+    resolve_store_context,
+    validate_pg_identifier,
+)
 from shared.src.runner import (
     StorageCommitEntry,
     StorageCompactInfo,
@@ -59,6 +69,21 @@ if log_file:
 
 if args[:2] == ["store", "create"]:
     print(json.dumps({"store": args[2]}))
+elif args[:2] == ["store", "connect"]:
+    pw = sys.stdin.read().strip()
+    if os.environ.get("FAIL_CONNECT") == "1":
+        sys.stderr.write("connect refused\n")
+        sys.exit(1)
+    if "--password-stdin" not in args or not pw:
+        sys.stderr.write("missing password on stdin\n")
+        sys.exit(1)
+    print(json.dumps({"ok": True, "outcome": "connected", "store": args[2]}))
+elif args[:2] == ["store", "attach"]:
+    print(json.dumps({"ok": True, "outcome": "attached"}))
+elif args[:2] == ["store", "disconnect"]:
+    print(json.dumps({"ok": True}))
+elif args[:2] == ["store", "get"]:
+    print(json.dumps({"engine": "postgresql", "stats": {"size": 12345, "canonical_bytes": 1000, "stored_bytes": 500, "metadata_bytes": 100}}))
 elif args[:2] == ["project", "init"]:
     print(json.dumps({"commit": "c0001"}))
 elif args[:2] == ["branch", "fork"]:
@@ -410,6 +435,238 @@ class SharedRunnerTests(unittest.TestCase):
         self.assertEqual(tr.leftovers, [])
         calls = [json.loads(line) for line in self.log_path.read_text(encoding="utf-8").splitlines()]
         self.assertIn(["workspace", "cancel", "sb1:lane"], calls)
+
+    def test_store_arg_default_and_resolve_sqlite_ignores_pg_block(self) -> None:
+        import argparse
+
+        parser = argparse.ArgumentParser()
+        add_store_arg(parser)
+        ns_default = parser.parse_args([])
+        self.assertEqual(ns_default.store, "sqlite")
+        self.assertEqual(format_run_command("a/run.py", "e.json", "sqlite"), "python3 a/run.py --env e.json")
+        self.assertEqual(
+            format_run_command("a/run.py", "e.json", "postgresql"),
+            "python3 a/run.py --env e.json --store postgresql",
+        )
+
+        env_path = self.tmp / "env.json"
+        env_path.write_text(
+            json.dumps(
+                {
+                    "cli_path": str(self.cli_path),
+                    "layerfs_root": str(self.tmp / "root"),
+                    "layerfs_commit": "a" * 40,
+                    "cli_sha256": "1" * 64,
+                    "daemon_sha256": "2" * 64,
+                    "bundle_sha256": "3" * 64,
+                    "image_id": "sha256:" + "4" * 64,
+                    "benchmark_commit": "8087786",
+                    "postgresql": {"container": "broken-incomplete-block"},
+                }
+            ),
+            encoding="utf-8",
+        )
+        _, ident, backend = resolve_store_context(env_path, "sqlite")
+        self.assertIsInstance(backend, SqliteStoreBackend)
+        self.assertIsNone(backend.campaign)
+        self.assertEqual(ident.store_backend, "sqlite")
+
+    def test_postgres_backend_lifecycle_and_size(self) -> None:
+        from shared.src.generators import prepare_store_on_host
+        from shared.src.runner import probe_store_stats
+
+        pw_file = self.tmp / "pg-pw"
+        pw_file.write_text("s3cr3t-bench-pw\n", encoding="utf-8")
+        sql_log: list[str] = []
+
+        def fake_psql(sql: str, _timeout: float) -> tuple[bool, str, str]:
+            sql_log.append(sql)
+            if "pg_database_size" in sql:
+                return True, "98765432", ""
+            return True, "", ""
+
+        cfg = PostgresConfig(
+            container="layerfs-bench-pg",
+            port=54329,
+            user="layerfs_bench",
+            password_file=pw_file,
+            image_tag="postgres:17.11",
+            image_digest="sha256:" + "9" * 64,
+            server_version="17.11",
+            cpus="4",
+            memory="4g",
+        )
+        pg_backend = PostgresStoreBackend(cfg, psql_runner=fake_psql)
+        cleanup = CampaignCleanup()
+        init_dir = self.tmp / "init_pg"
+        init_dir.mkdir()
+        (init_dir / "a.txt").write_text("hello", encoding="utf-8")
+
+        def prep(cli, tracker, store, project):
+            return prepare_store_on_host(
+                cli,
+                tracker,
+                store,
+                project,
+                init_dir,
+                branch="lane",
+                move_to_machine="docker",
+                backend=pg_backend,
+            )
+
+        row = run_workspace_one_shot(
+            self.cli,
+            self.identity,
+            cleanup,
+            suite="demo",
+            case="E1",
+            size="1 MiB",
+            branch="lane",
+            command="echo ok",
+            prepare_fn=prep,
+            backend=pg_backend,
+        )
+        self.assertTrue(row.ok, row.reason)
+        self.assertTrue(cleanup.is_complete, cleanup.render())
+
+        calls = [json.loads(line) for line in self.log_path.read_text(encoding="utf-8").splitlines()]
+        connect_calls = [c for c in calls if c[:2] == ["store", "connect"]]
+        attach_calls = [c for c in calls if c[:2] == ["store", "attach"]]
+        disconnect_calls = [c for c in calls if c[:2] == ["store", "disconnect"]]
+        self.assertEqual(len(connect_calls), 1)
+        self.assertIn("--password-stdin", connect_calls[0])
+        self.assertNotIn("s3cr3t-bench-pw", " ".join(connect_calls[0]))
+        self.assertIn("--synchronous-commit", connect_calls[0])
+        self.assertEqual(len(attach_calls), 1)
+        self.assertEqual(len(disconnect_calls), 1)
+        self.assertTrue(any(s.startswith("CREATE DATABASE ") for s in sql_log))
+        self.assertTrue(any(s.startswith("DROP DATABASE IF EXISTS ") for s in sql_log))
+
+        ok, stats, err = probe_store_stats(self.cli, "sdemo1234", backend=pg_backend)
+        self.assertTrue(ok, err)
+        self.assertEqual(stats["size"], 98765432)
+
+        with self.assertRaises(ValueError):
+            validate_pg_identifier("bad; DROP TABLE x")
+
+    def test_postgres_partial_create_drops_database_on_cleanup(self) -> None:
+        pw_file = self.tmp / "pg-pw2"
+        pw_file.write_text("pw\n", encoding="utf-8")
+        sql_log: list[str] = []
+
+        def fake_psql(sql: str, _timeout: float) -> tuple[bool, str, str]:
+            sql_log.append(sql)
+            return True, "", ""
+
+        cfg = PostgresConfig(
+            container="layerfs-bench-pg",
+            port=54329,
+            user="layerfs_bench",
+            password_file=pw_file,
+            image_tag="postgres:17.11",
+            image_digest="sha256:" + "9" * 64,
+            server_version="17.11",
+            cpus="4",
+            memory="4g",
+        )
+        pg_backend = PostgresStoreBackend(cfg, psql_runner=fake_psql)
+        cli_fail = LayerFSCLI(
+            self.cli_path,
+            self.tmp / "root",
+            extra_env={"FAKE_LOG": str(self.log_path), "FAIL_CONNECT": "1"},
+        )
+        tracker = ResourceTracker(backend=pg_backend)
+        res = pg_backend.create(cli_fail, tracker, "sfail1234")
+        self.assertFalse(res.ok)
+        self.assertEqual(tracker.stores, [])
+        self.assertEqual(tracker.databases, ["sfail1234"])
+        recs = tracker.cleanup(cli_fail)
+        self.assertTrue(all(r.ok for r in recs))
+        self.assertEqual(tracker.leftovers, [])
+        self.assertIn("DROP DATABASE IF EXISTS sfail1234 WITH (FORCE);", sql_log)
+
+    def test_postgres_reports_and_campaign_path(self) -> None:
+        from dataclasses import replace
+
+        pg_ident = replace(
+            self.identity,
+            store_backend="postgresql",
+            campaign="postgresql",
+            store_spec="PostgreSQL 17.11 (`postgres:17.11`, `sha256:999`), `synchronous_commit=local`, server in Docker on `127.0.0.1:54329` (`--cpus 4`, `--memory 4g`)",
+        )
+        h0 = HostMetrics(0.2, 100.0, 90.0)
+        h1 = HostMetrics(0.3, 99.9, 89.9)
+        cleanup = CampaignCleanup()
+
+        ws_md = render_workspace_speed_report(
+            batch="fs-workspace-one-shot",
+            suite="large-file-edit",
+            issue=219,
+            date_str="2026-12-03",
+            identity=pg_ident,
+            host_start=h0,
+            host_end=h1,
+            command_str="python3 run.py --env env.json --store postgresql",
+            rows=[WorkspaceRowResult("E1", "1 MiB", True, 10.0, 5.0, 12.0, 4.0)],
+            observations=["Obs"],
+            limitations=["Lim"],
+            cleanup=cleanup,
+        )
+        self.assertIn("synchronous_commit=local", ws_md)
+        self.assertIn("PostgreSQL 17.11", ws_md)
+
+        call_md = render_call_speed_report(
+            batch="fs-store-calls",
+            suite="history-reads",
+            issue=222,
+            date_str="2026-12-03",
+            identity=pg_ident,
+            host_start=h0,
+            host_end=h1,
+            command_str="python3 run.py --env env.json --store postgresql",
+            rows=[StoreCallRowResult("H3", "commit list s/p lane", "D=10", True, 5.0, 1)],
+            observations=["Obs"],
+            limitations=["Lim"],
+            cleanup=cleanup,
+        )
+        self.assertIn("different routes", call_md)
+
+        st_md = render_storage_report(
+            batch="fs-storage",
+            suite="compact",
+            issue=221,
+            date_str="2026-12-03",
+            identity=pg_ident,
+            host_start=h0,
+            host_end=h1,
+            command_str="python3 run.py --env env.json --store postgresql",
+            rows=[
+                StorageRowResult(
+                    "R1",
+                    "file",
+                    1,
+                    True,
+                    10.0,
+                    5.0,
+                    2.0,
+                    1.0,
+                    2.0,
+                    10_000_000,
+                    compact=StorageCompactInfo(5_000_000, 3_000_000, 4_000_000, 2_000_000, 20, 5, 2_000_000, 2_000_000, None, 500_000, 0, []),
+                )
+            ],
+            observations=["Obs"],
+            limitations=["Lim"],
+            cleanup=cleanup,
+        )
+        self.assertIn("pg_database_size", st_md)
+        self.assertIn("direction only", st_md)
+        self.assertIn("`reusable_bytes` null", st_md)
+
+        dest_pg = write_report(self.tmp, "2026-12-03", "compact", "a" * 40, st_md, campaign="postgresql")
+        self.assertEqual(dest_pg, self.tmp / "result" / "2026-12-03" / "compact" / ("a" * 40) / "postgresql" / "report.md")
+        dest_sq = write_report(self.tmp, "2026-12-03", "compact", "a" * 40, st_md)
+        self.assertEqual(dest_sq, self.tmp / "result" / "2026-12-03" / "compact" / ("a" * 40) / "report.md")
 
 
 if __name__ == "__main__":
