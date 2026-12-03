@@ -20,5 +20,6 @@ python3 fs-workspace-one-shot/tiny-files-read/src/run.py --env <env.json>
 <!-- runs:begin -->
 | Date | LayerFS commit | Outcome | Report |
 | --- | --- | --- | --- |
+| 2026-12-03 | `c85cef5569` (postgresql) | 8 of 9 rows ran; 1 failed; all times are diagnostics | [report](../../result/2026-12-03/tiny-files-read/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
 | 2026-12-02 | `c85cef5569` | 9 of 9 rows ran; none failed; all times are diagnostics | [report](../../result/2026-12-02/tiny-files-read/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
 <!-- runs:end -->

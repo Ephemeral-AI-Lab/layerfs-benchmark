@@ -13,7 +13,8 @@ sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from cases import EXPECTED_BY_CASE, HistoryReadCase, build_cases
-from shared.src.cli import LayerFSCLI, capture_host_metrics, load_env_metadata
+from shared.src.cli import capture_host_metrics
+from shared.src.store import add_store_arg, format_run_command, resolve_store_context
 from shared.src.generators import (
     SeededEditGenerator,
     generate_pseudo_code_tree,
@@ -35,10 +36,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--env", required=True, help="Path to campaign env.json")
     parser.add_argument("--date", default=date.today().isoformat(), help="Report date YYYY-MM-DD")
     parser.add_argument("--input-cache", default="/tmp/layerfs-bench-inputs", help="Read-only closed input cache dir")
+    add_store_arg(parser)
     args = parser.parse_args(argv)
 
-    cli_path, layerfs_root, bundle_dir, identity = load_env_metadata(args.env)
-    cli = LayerFSCLI(cli_path, layerfs_root, bundle_dir=bundle_dir)
+    cli, identity, backend = resolve_store_context(args.env, args.store)
     cache_root = Path(args.input_cache)
     cache_root.mkdir(parents=True, exist_ok=True)
     base_dir = cache_root / "pseudo-tree-10k"
@@ -99,6 +100,7 @@ def main(argv: list[str] | None = None) -> int:
             prepare_fn=_prep,
             paged=c.paged,
             budget_s=c.budget_s,
+            backend=backend,
         )
         rows.append(row)
         print(f"[history-reads] {c.case} ({c.size_label}): ok={row.ok} ms={fmt_ms(row.call_ms)} pages={row.pages}", flush=True)
@@ -121,8 +123,8 @@ def main(argv: list[str] | None = None) -> int:
         obs.append("No rows succeeded; see Failed and unrun rows.")
 
     limitations = [
-        f"Machine: {identity.machine_spec}; SQLite Store (`normal` profile); all times are diagnostics with uncontrolled caches (INELIGIBLE).",
-        "D=1000 rows declare up to 300 s host Store preparation budget before `store move s docker`.",
+        f"Machine: {identity.machine_spec}; Store: {identity.store_spec}; all times are diagnostics with uncontrolled caches (INELIGIBLE).",
+        "D=1000 rows declare up to 300 s Store preparation budget before timed calls.",
     ]
     md = render_call_speed_report(
         batch="fs-store-calls",
@@ -132,7 +134,7 @@ def main(argv: list[str] | None = None) -> int:
         identity=identity,
         host_start=host_start,
         host_end=host_end,
-        command_str=f"python3 fs-store-calls/history-reads/src/run.py --env {args.env}",
+        command_str=format_run_command("fs-store-calls/history-reads/src/run.py", args.env, args.store),
         rows=rows,
         observations=obs,
         limitations=limitations,
@@ -140,8 +142,8 @@ def main(argv: list[str] | None = None) -> int:
         size_axis_labels=["D=10", "D=100", "D=1000"],
         expected_by_case=EXPECTED_BY_CASE,
     )
-    report_path = write_report(REPO_ROOT, args.date, "history-reads", identity.layerfs_commit, md)
-    save_local_evidence(REPO_ROOT, args.date, "history-reads", identity.layerfs_commit, {"rows": rows})
+    report_path = write_report(REPO_ROOT, args.date, "history-reads", identity.layerfs_commit, md, campaign=backend.campaign)
+    save_local_evidence(REPO_ROOT, args.date, "history-reads", identity.layerfs_commit, {"rows": rows}, campaign=backend.campaign)
     print(f"[history-reads] report written to {report_path}", flush=True)
     return 0
 

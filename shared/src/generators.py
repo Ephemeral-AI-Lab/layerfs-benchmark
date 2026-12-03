@@ -26,6 +26,7 @@ from typing import Any
 
 from .cli import LayerFSCLI
 from .resources import ResourceTracker
+from .store import SqliteStoreBackend, StoreBackend
 
 # Pinned AES-128-CTR key/IV pairs (seed 1) for deterministic random byte streams
 BIG_KEY_HEX = "00112233445566778899aabbccddeeff"
@@ -504,20 +505,21 @@ def prepare_store_on_host(
     extra_branches: list[tuple[str, list[dict[str, Any]] | None]] | None = None,
     move_to_machine: str | None = "docker",
     prep_budget_s: float = 25.0,
+    backend: StoreBackend | None = None,
 ) -> PrepResult:
-    """Build a fresh Store on the host (`store create` -> `project init` -> forks/applies -> `store move`)."""
+    """Build a fresh Store (`create`/`connect` -> `project init` -> forks/applies -> `move`/`attach`)."""
     start_ns = time.perf_counter_ns()
     deadline = time.monotonic() + prep_budget_s
     first_commit: str | None = None
     head_commit: str | None = None
+    active_backend = backend if backend is not None else getattr(tracker, "backend", None) or SqliteStoreBackend()
 
     def _rem() -> float:
         return max(0.5, deadline - time.monotonic())
 
-    res = cli.call(["store", "create", store], timeout_s=_rem())
+    res = active_backend.create(cli, tracker, store, timeout_s=_rem())
     if not res.ok:
         return PrepResult(False, (time.perf_counter_ns() - start_ns) / 1e6, error=f"store create: {res.error}")
-    tracker.add_store(store)
 
     res = cli.call(["project", "init", f"{store}/{project}", str(init_dir)], timeout_s=_rem())
     if not res.ok:
@@ -599,14 +601,15 @@ def prepare_store_on_host(
                         )
 
     if move_to_machine:
-        res = cli.call(["store", "move", store, move_to_machine], timeout_s=_rem())
+        res = active_backend.place_on_machine(cli, store, move_to_machine, timeout_s=_rem())
         if not res.ok:
+            action = "store attach" if active_backend.name == "postgresql" else "store move"
             return PrepResult(
                 False,
                 (time.perf_counter_ns() - start_ns) / 1e6,
                 first_commit=first_commit,
                 head_commit=head_commit,
-                error=f"store move {move_to_machine}: {res.error}",
+                error=f"{action} {move_to_machine}: {res.error}",
             )
 
     return PrepResult(

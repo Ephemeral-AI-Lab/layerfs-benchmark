@@ -19,7 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from shared.src.cli import LayerFSCLI, capture_host_metrics, load_env_metadata
+from shared.src.cli import LayerFSCLI, capture_host_metrics
 from shared.src.generators import (
     ALT_IV_HEX,
     ALT_KEY_HEX,
@@ -37,6 +37,7 @@ from shared.src.runner import (
     probe_commits_detail,
     probe_store_stats,
 )
+from shared.src.store import StoreBackend, add_store_arg, format_run_command, resolve_store_context
 
 
 def _repeat_to_size(chunks: list[bytes], target: int) -> bytes:
@@ -132,20 +133,20 @@ def _generate_zip_bytes(target: int, src_bytes: bytes) -> bytes:
     return out.getvalue()
 
 
-def _run_m01(cli: LayerFSCLI, cleanup: CampaignCleanup) -> StorageRowResult:
+def _run_m01(cli: LayerFSCLI, cleanup: CampaignCleanup, backend: StoreBackend) -> StorageRowResult:
     """M01: one `apply` writing 10,000 files of 0-4,096 B in 100 directories."""
     store, project, _ = make_row_names("compression", "M01")
-    tracker = ResourceTracker()
+    tracker = ResourceTracker(backend=backend)
     wfu = WholeFileUniqueTracker()
     try:
         with tempfile.TemporaryDirectory(prefix="lfs-m01-") as td:
             td_p = Path(td)
             empty_dir = td_p / "empty"
             empty_dir.mkdir()
-            if not cli.call(["store", "create", store], timeout_s=60.0).ok:
-                return StorageRowResult("M01", "file", 1, False, outcome="failed", reason="store create failed")
-            tracker.add_store(store)
-            ok, empty_st, err = probe_store_stats(cli, store)
+            c_res = backend.create(cli, tracker, store, timeout_s=60.0)
+            if not c_res.ok:
+                return StorageRowResult("M01", "file", 1, False, outcome="failed", reason=f"store create: {c_res.error}")
+            ok, empty_st, err = probe_store_stats(cli, store, backend=backend)
             if not ok:
                 return StorageRowResult("M01", "file", 1, False, outcome="failed", reason=err)
             empty_size = int(empty_st.get("size", 0))
@@ -172,7 +173,7 @@ def _run_m01(cli: LayerFSCLI, cleanup: CampaignCleanup) -> StorageRowResult:
             res = cli.call(["file", "apply", f"{store}/{project}", "lane", "--from", str(cf)], timeout_s=180.0)
             if not res.ok:
                 return StorageRowResult("M01", "file", 1, False, outcome="failed", reason=f"apply: {res.error}")
-            ok, final_st, err = probe_store_stats(cli, store)
+            ok, final_st, err = probe_store_stats(cli, store, backend=backend)
             if not ok:
                 return StorageRowResult("M01", "file", 1, False, outcome="failed", reason=err)
             final_size = int(final_st.get("size", 0))
@@ -221,20 +222,21 @@ def _run_file_write_series(
     cleanup: CampaignCleanup,
     case_id: str,
     payloads: list[tuple[str, bytes]],
+    backend: StoreBackend,
 ) -> StorageRowResult:
     """Write a sequence of `(path, bytes)` via `file write --from` (1 Commit each)."""
     store, project, _ = make_row_names("compression", case_id)
-    tracker = ResourceTracker()
+    tracker = ResourceTracker(backend=backend)
     wfu = WholeFileUniqueTracker()
     try:
         with tempfile.TemporaryDirectory(prefix=f"lfs-{case_id}-") as td:
             td_p = Path(td)
             empty_dir = td_p / "empty"
             empty_dir.mkdir()
-            if not cli.call(["store", "create", store], timeout_s=60.0).ok:
-                return StorageRowResult(case_id, "file", len(payloads), False, outcome="failed", reason="store create failed")
-            tracker.add_store(store)
-            ok, empty_st, err = probe_store_stats(cli, store)
+            c_res = backend.create(cli, tracker, store, timeout_s=60.0)
+            if not c_res.ok:
+                return StorageRowResult(case_id, "file", len(payloads), False, outcome="failed", reason=f"store create: {c_res.error}")
+            ok, empty_st, err = probe_store_stats(cli, store, backend=backend)
             if not ok:
                 return StorageRowResult(case_id, "file", len(payloads), False, outcome="failed", reason=err)
             empty_size = int(empty_st.get("size", 0))
@@ -255,7 +257,7 @@ def _run_file_write_series(
                 )
                 if not res.ok:
                     return StorageRowResult(case_id, "file", len(payloads), False, outcome="failed", reason=f"file write {rel_path}: {res.error}")
-                ok, st, err = probe_store_stats(cli, store)
+                ok, st, err = probe_store_stats(cli, store, backend=backend)
                 if not ok:
                     return StorageRowResult(case_id, "file", len(payloads), False, outcome="failed", reason=err)
                 sizes_after.append(int(st.get("size", 0)))
@@ -308,6 +310,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--env", required=True, help="Path to campaign env.json")
     parser.add_argument("--date", default=date.today().isoformat(), help="Report date YYYY-MM-DD")
     parser.add_argument("--input-cache", default="/tmp/layerfs-bench-inputs", help="Read-only closed input cache dir")
+    add_store_arg(parser)
     args = parser.parse_args(argv)
 
     env_raw = json.loads(Path(args.env).read_text(encoding="utf-8"))
@@ -315,8 +318,7 @@ def main(argv: list[str] | None = None) -> int:
     click_dir = bench_data / "click"
     s1_dir = bench_data / "s1"
 
-    cli_path, layerfs_root, bundle_dir, identity = load_env_metadata(args.env)
-    cli = LayerFSCLI(cli_path, layerfs_root, bundle_dir=bundle_dir)
+    cli, identity, backend = resolve_store_context(args.env, args.store)
     cache_root = Path(args.input_cache)
     cache_root.mkdir(parents=True, exist_ok=True)
     cleanup = CampaignCleanup()
@@ -324,7 +326,7 @@ def main(argv: list[str] | None = None) -> int:
 
     rows: list[StorageRowResult] = []
     print("[compression] running M01...", flush=True)
-    rows.append(_run_m01(cli, cleanup))
+    rows.append(_run_m01(cli, cleanup, backend))
     print(f"[compression] M01: ok={rows[-1].ok} stored={fmt_mb(rows[-1].stored_mb)}MB", flush=True)
 
     # M07: 64 MiB random, 64 MiB zeros, 64 MiB text
@@ -337,7 +339,7 @@ def main(argv: list[str] | None = None) -> int:
         ("zeros64.bin", b"\x00" * (64 * 1024 * 1024)),
         ("text64.txt", _generate_text_bytes(64 * 1024 * 1024, seed=1)),
     ]
-    rows.append(_run_file_write_series(cli, cleanup, "M07", m07_payloads))
+    rows.append(_run_file_write_series(cli, cleanup, "M07", m07_payloads, backend))
     print(f"[compression] M07: ok={rows[-1].ok} stored={fmt_mb(rows[-1].stored_mb)}MB", flush=True)
 
     # M10: 7 data types, ~32 MiB each
@@ -361,7 +363,7 @@ def main(argv: list[str] | None = None) -> int:
         ("06_archive.zip", zip_b),
         ("07_random.bin", rand32.read_bytes()),
     ]
-    rows.append(_run_file_write_series(cli, cleanup, "M10", m10_payloads))
+    rows.append(_run_file_write_series(cli, cleanup, "M10", m10_payloads, backend))
     print(f"[compression] M10: ok={rows[-1].ok} stored={fmt_mb(rows[-1].stored_mb)}MB", flush=True)
 
     host_end = capture_host_metrics()
@@ -386,7 +388,7 @@ def main(argv: list[str] | None = None) -> int:
         obs.append("M10 per-type compression ratios (canonical ÷ stored): " + ", ".join(parts) + ".")
 
     limitations = [
-        f"Machine: {identity.machine_spec}; nothing timed; host `file` route (SQLite `normal` profile); Store `dedupe` field unused.",
+        f"Machine: {identity.machine_spec}; nothing timed; `file` route ({identity.store_spec}); Store `dedupe` field unused.",
         "M10 source code and JS/JSON inputs drawn from `layerfs-bench:v2` `/opt/layerfs-bench/data/{click,s1}`.",
     ]
     md = render_storage_report(
@@ -397,14 +399,14 @@ def main(argv: list[str] | None = None) -> int:
         identity=identity,
         host_start=host_start,
         host_end=host_end,
-        command_str=f"python3 fs-storage/compression/src/run.py --env {args.env}",
+        command_str=format_run_command("fs-storage/compression/src/run.py", args.env, args.store),
         rows=rows,
         observations=obs,
         limitations=limitations,
         cleanup=cleanup,
     )
-    report_path = write_report(REPO_ROOT, args.date, "compression", identity.layerfs_commit, md)
-    save_local_evidence(REPO_ROOT, args.date, "compression", identity.layerfs_commit, {"rows": rows})
+    report_path = write_report(REPO_ROOT, args.date, "compression", identity.layerfs_commit, md, campaign=backend.campaign)
+    save_local_evidence(REPO_ROOT, args.date, "compression", identity.layerfs_commit, {"rows": rows}, campaign=backend.campaign)
     print(f"[compression] report written to {report_path}", flush=True)
     return 0
 

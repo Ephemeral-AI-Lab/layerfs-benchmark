@@ -13,7 +13,8 @@ sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from cases import build_cases
-from shared.src.cli import LayerFSCLI, capture_host_metrics, load_env_metadata
+from shared.src.cli import capture_host_metrics
+from shared.src.store import add_store_arg, format_run_command, resolve_store_context
 from shared.src.generators import generate_pseudo_code_tree, prepare_store_on_host
 from shared.src.report import fmt_ms, render_workspace_speed_report, save_local_evidence, write_report
 from shared.src.resources import CampaignCleanup
@@ -25,10 +26,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--env", required=True, help="Path to campaign env.json")
     parser.add_argument("--date", default=date.today().isoformat(), help="Report date YYYY-MM-DD")
     parser.add_argument("--input-cache", default="/tmp/layerfs-bench-inputs", help="Read-only closed input cache dir")
+    add_store_arg(parser)
     args = parser.parse_args(argv)
 
-    cli_path, layerfs_root, bundle_dir, identity = load_env_metadata(args.env)
-    cli = LayerFSCLI(cli_path, layerfs_root, bundle_dir=bundle_dir)
+    cli, identity, backend = resolve_store_context(args.env, args.store)
     cache_root = Path(args.input_cache)
     cache_root.mkdir(parents=True, exist_ok=True)
     base_dir = cache_root / "pseudo-tree-10k"
@@ -53,6 +54,7 @@ def main(argv: list[str] | None = None) -> int:
                 _cli, _tr, _s, _p, base_dir, branch="lane", move_to_machine=identity.machine, prep_budget_s=_pb
             ),
             budget_s=c.budget_s,
+            backend=backend,
         )
         repeat_rows.append(row)
         print(
@@ -91,15 +93,15 @@ def main(argv: list[str] | None = None) -> int:
         identity=identity,
         host_start=host_start,
         host_end=host_end,
-        command_str=f"python3 fs-workspace-lifecycle/repeat-cycles/src/run.py --env {args.env}",
+        command_str=format_run_command("fs-workspace-lifecycle/repeat-cycles/src/run.py", args.env, args.store),
         rows=[],
         repeat_rows=repeat_rows,
         observations=obs,
         limitations=limitations,
         cleanup=cleanup,
     )
-    report_path = write_report(REPO_ROOT, args.date, "repeat-cycles", identity.layerfs_commit, md)
-    save_local_evidence(REPO_ROOT, args.date, "repeat-cycles", identity.layerfs_commit, {"rows": repeat_rows})
+    report_path = write_report(REPO_ROOT, args.date, "repeat-cycles", identity.layerfs_commit, md, campaign=backend.campaign)
+    save_local_evidence(REPO_ROOT, args.date, "repeat-cycles", identity.layerfs_commit, {"rows": repeat_rows}, campaign=backend.campaign)
     print(f"[repeat-cycles] report written to {report_path}", flush=True)
     return 0
 

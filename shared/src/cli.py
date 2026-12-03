@@ -39,6 +39,8 @@ class RunIdentity:
     machine_spec: str = "built-in `docker`, 8 CPUs / 8 GB"
     store_spec: str = "SQLite, `normal` profile, on the `docker` machine"
     host_arch: str = "x86_64"
+    store_backend: str = "sqlite"
+    campaign: str | None = None
 
 
 @dataclass

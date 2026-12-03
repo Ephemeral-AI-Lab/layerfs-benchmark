@@ -13,7 +13,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from shared.src.cli import LayerFSCLI, capture_host_metrics, load_env_metadata
+from shared.src.cli import LayerFSCLI, capture_host_metrics
 from shared.src.generators import WholeFileUniqueTracker, generate_openssl_random_file
 from shared.src.report import fmt_mb, fmt_ratio, render_storage_report, save_local_evidence, write_report
 from shared.src.resources import CampaignCleanup, ResourceTracker, make_row_names
@@ -24,6 +24,7 @@ from shared.src.runner import (
     probe_commits_detail,
     probe_store_stats,
 )
+from shared.src.store import StoreBackend, add_store_arg, format_run_command, resolve_store_context
 
 
 def _ensure_m02_tree(cache_root: Path) -> Path:
@@ -41,18 +42,24 @@ def _ensure_m02_tree(cache_root: Path) -> Path:
     return dest
 
 
-def _run_m02(cli: LayerFSCLI, identity, cleanup: CampaignCleanup, cache_root: Path) -> StorageRowResult:
+def _run_m02(
+    cli: LayerFSCLI,
+    identity,
+    cleanup: CampaignCleanup,
+    cache_root: Path,
+    backend: StoreBackend,
+) -> StorageRowResult:
     store, project, sandbox = make_row_names("dedupe", "M02")
-    tracker = ResourceTracker()
+    tracker = ResourceTracker(backend=backend)
     try:
         src_dir = _ensure_m02_tree(cache_root)
         wfu = WholeFileUniqueTracker()
         wfu.add_directory(src_dir)
 
-        if not cli.call(["store", "create", store], timeout_s=60.0).ok:
-            return StorageRowResult("M02", "workspace", 2, False, outcome="failed", reason="store create failed")
-        tracker.add_store(store)
-        ok, empty_stats, err = probe_store_stats(cli, store)
+        c_create = backend.create(cli, tracker, store, timeout_s=60.0)
+        if not c_create.ok:
+            return StorageRowResult("M02", "workspace", 2, False, outcome="failed", reason=f"store create: {c_create.error}")
+        ok, empty_stats, err = probe_store_stats(cli, store, backend=backend)
         if not ok:
             return StorageRowResult("M02", "workspace", 2, False, outcome="failed", reason=err)
         empty_size = int(empty_stats.get("size", 0))
@@ -61,7 +68,7 @@ def _run_m02(cli: LayerFSCLI, identity, cleanup: CampaignCleanup, cache_root: Pa
         res = cli.call(["project", "init", f"{store}/{project}", str(src_dir)], timeout_s=180.0)
         if not res.ok:
             return StorageRowResult("M02", "workspace", 2, False, outcome="failed", reason=f"project init: {res.error}")
-        ok, s1_stats, err = probe_store_stats(cli, store)
+        ok, s1_stats, err = probe_store_stats(cli, store, backend=backend)
         if not ok:
             return StorageRowResult("M02", "workspace", 2, False, outcome="failed", reason=err)
         size_after_1 = int(s1_stats.get("size", 0))
@@ -69,9 +76,9 @@ def _run_m02(cli: LayerFSCLI, identity, cleanup: CampaignCleanup, cache_root: Pa
         res = cli.call(["branch", "fork", f"{store}/{project}", "lane", "main"], timeout_s=60.0)
         if not res.ok:
             return StorageRowResult("M02", "workspace", 2, False, outcome="failed", reason=f"branch fork: {res.error}")
-        res = cli.call(["store", "move", store, identity.machine], timeout_s=180.0)
+        res = backend.place_on_machine(cli, store, identity.machine, timeout_s=180.0)
         if not res.ok:
-            return StorageRowResult("M02", "workspace", 2, False, outcome="failed", reason=f"store move: {res.error}")
+            return StorageRowResult("M02", "workspace", 2, False, outcome="failed", reason=f"place store: {res.error}")
         res = cli.call(
             ["sandbox", "create", sandbox, "--machine", identity.machine, "--image", identity.image_tag],
             timeout_s=60.0,
@@ -99,7 +106,7 @@ def _run_m02(cli: LayerFSCLI, identity, cleanup: CampaignCleanup, cache_root: Pa
         if u_res.ok:
             tracker.remove_workspace_record(ws)
 
-        ok, final_stats, err = probe_store_stats(cli, store)
+        ok, final_stats, err = probe_store_stats(cli, store, backend=backend)
         if not ok:
             return StorageRowResult("M02", "workspace", 2, False, outcome="failed", reason=err)
         final_size = int(final_stats.get("size", 0))
@@ -163,15 +170,15 @@ def _run_m09(
     project_count: int,
     s1_dir: Path,
     s1_wfu_bytes: int,
+    backend: StoreBackend,
 ) -> StorageRowResult:
     store, _, _ = make_row_names("dedupe", case_id)
-    tracker = ResourceTracker()
+    tracker = ResourceTracker(backend=backend)
     try:
-        res = cli.call(["store", "create", store], timeout_s=60.0)
+        res = backend.create(cli, tracker, store, timeout_s=60.0)
         if not res.ok:
             return StorageRowResult(case_id, "init", project_count, False, outcome="failed", reason=f"store create: {res.error}")
-        tracker.add_store(store)
-        ok, empty_stats, err = probe_store_stats(cli, store)
+        ok, empty_stats, err = probe_store_stats(cli, store, backend=backend)
         if not ok:
             return StorageRowResult(case_id, "init", project_count, False, outcome="failed", reason=err)
         empty_size = int(empty_stats.get("size", 0))
@@ -187,7 +194,7 @@ def _run_m09(
             res = cli.call(["project", "init", f"{store}/{pname}", str(s1_dir)], timeout_s=300.0)
             if not res.ok:
                 return StorageRowResult(case_id, "init", project_count, False, outcome="failed", reason=f"project init {pname}: {res.error}")
-            ok, st, err = probe_store_stats(cli, store)
+            ok, st, err = probe_store_stats(cli, store, backend=backend)
             if not ok:
                 return StorageRowResult(case_id, "init", project_count, False, outcome="failed", reason=err)
             final_size = int(st.get("size", 0))
@@ -242,14 +249,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--env", required=True, help="Path to campaign env.json")
     parser.add_argument("--date", default=date.today().isoformat(), help="Report date YYYY-MM-DD")
     parser.add_argument("--input-cache", default="/tmp/layerfs-bench-inputs", help="Read-only closed input cache dir")
+    add_store_arg(parser)
     args = parser.parse_args(argv)
 
     env_raw = json.loads(Path(args.env).read_text(encoding="utf-8"))
     bench_data = Path(env_raw["bench_data_dir"])
     s1_dir = bench_data / "s1"
 
-    cli_path, layerfs_root, bundle_dir, identity = load_env_metadata(args.env)
-    cli = LayerFSCLI(cli_path, layerfs_root, bundle_dir=bundle_dir)
+    cli, identity, backend = resolve_store_context(args.env, args.store)
     cache_root = Path(args.input_cache)
     cache_root.mkdir(parents=True, exist_ok=True)
     cleanup = CampaignCleanup()
@@ -260,15 +267,15 @@ def main(argv: list[str] | None = None) -> int:
 
     rows: list[StorageRowResult] = []
     print("[dedupe] running M02...", flush=True)
-    rows.append(_run_m02(cli, identity, cleanup, cache_root))
+    rows.append(_run_m02(cli, identity, cleanup, cache_root, backend))
     print(f"[dedupe] M02: ok={rows[-1].ok} raw={fmt_mb(rows[-1].raw_mb)}MB stored={fmt_mb(rows[-1].stored_mb)}MB", flush=True)
 
     print("[dedupe] running M09-10p...", flush=True)
-    rows.append(_run_m09(cli, cleanup, "M09-10p", 10, s1_dir, s1_wfu.total_bytes))
+    rows.append(_run_m09(cli, cleanup, "M09-10p", 10, s1_dir, s1_wfu.total_bytes, backend))
     print(f"[dedupe] M09-10p: ok={rows[-1].ok} raw={fmt_mb(rows[-1].raw_mb)}MB stored={fmt_mb(rows[-1].stored_mb)}MB", flush=True)
 
     print("[dedupe] running M09-1p...", flush=True)
-    rows.append(_run_m09(cli, cleanup, "M09-1p", 1, s1_dir, s1_wfu.total_bytes))
+    rows.append(_run_m09(cli, cleanup, "M09-1p", 1, s1_dir, s1_wfu.total_bytes, backend))
     print(f"[dedupe] M09-1p: ok={rows[-1].ok} raw={fmt_mb(rows[-1].raw_mb)}MB stored={fmt_mb(rows[-1].stored_mb)}MB", flush=True)
 
     host_end = capture_host_metrics()
@@ -304,14 +311,14 @@ def main(argv: list[str] | None = None) -> int:
         identity=identity,
         host_start=host_start,
         host_end=host_end,
-        command_str=f"python3 fs-storage/dedupe/src/run.py --env {args.env}",
+        command_str=format_run_command("fs-storage/dedupe/src/run.py", args.env, args.store),
         rows=rows,
         observations=obs,
         limitations=limitations,
         cleanup=cleanup,
     )
-    report_path = write_report(REPO_ROOT, args.date, "dedupe", identity.layerfs_commit, md)
-    save_local_evidence(REPO_ROOT, args.date, "dedupe", identity.layerfs_commit, {"rows": rows})
+    report_path = write_report(REPO_ROOT, args.date, "dedupe", identity.layerfs_commit, md, campaign=backend.campaign)
+    save_local_evidence(REPO_ROOT, args.date, "dedupe", identity.layerfs_commit, {"rows": rows}, campaign=backend.campaign)
     print(f"[dedupe] report written to {report_path}", flush=True)
     return 0
 

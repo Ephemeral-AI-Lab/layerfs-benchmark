@@ -15,7 +15,7 @@ sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from cases import HistoryGrowthCase, build_cases
-from shared.src.cli import LayerFSCLI, capture_host_metrics, load_env_metadata
+from shared.src.cli import LayerFSCLI, capture_host_metrics
 from shared.src.generators import (
     PseudoTreeState,
     SeededEditGenerator,
@@ -31,6 +31,7 @@ from shared.src.runner import (
     probe_commits_detail,
     probe_store_stats,
 )
+from shared.src.store import StoreBackend, add_store_arg, format_run_command, resolve_store_context
 
 
 def _run_case(
@@ -40,16 +41,17 @@ def _run_case(
     base_dir: Path,
     base_state: PseudoTreeState,
     base_wfu_bytes: int,
+    backend: StoreBackend,
 ) -> StorageRowResult:
     store, project, _ = make_row_names("historygrowth", case.case)
-    tracker = ResourceTracker()
+    tracker = ResourceTracker(backend=backend)
     try:
         with tempfile.TemporaryDirectory(prefix=f"lfs-{case.case}-") as td:
             td_p = Path(td)
-            if not cli.call(["store", "create", store], timeout_s=60.0).ok:
-                return StorageRowResult(case.case, "file", 0, False, outcome="failed", reason="store create failed")
-            tracker.add_store(store)
-            ok, empty_st, err = probe_store_stats(cli, store)
+            c_res = backend.create(cli, tracker, store, timeout_s=60.0)
+            if not c_res.ok:
+                return StorageRowResult(case.case, "file", 0, False, outcome="failed", reason=f"store create: {c_res.error}")
+            ok, empty_st, err = probe_store_stats(cli, store, backend=backend)
             if not ok:
                 return StorageRowResult(case.case, "file", 0, False, outcome="failed", reason=err)
             empty_size = int(empty_st.get("size", 0))
@@ -57,7 +59,7 @@ def _run_case(
             res = cli.call(["project", "init", f"{store}/{project}", str(base_dir)], timeout_s=180.0)
             if not res.ok:
                 return StorageRowResult(case.case, "file", 0, False, outcome="failed", reason=f"init: {res.error}")
-            ok, init_st, err = probe_store_stats(cli, store)
+            ok, init_st, err = probe_store_stats(cli, store, backend=backend)
             if not ok:
                 return StorageRowResult(case.case, "file", 0, False, outcome="failed", reason=err)
             init_store_size = int(init_st.get("size", 0))
@@ -98,7 +100,7 @@ def _run_case(
                     res = cli.call(["file", "apply", f"{store}/{project}", b_name, "--from", str(cf)], timeout_s=60.0)
                     if not res.ok:
                         return StorageRowResult(case.case, "file", len(per_commit), False, outcome="failed", reason=f"apply {b_name}#{c_idx+1}: {res.error}")
-                    ok, st, err = probe_store_stats(cli, store)
+                    ok, st, err = probe_store_stats(cli, store, backend=backend)
                     if not ok:
                         return StorageRowResult(case.case, "file", len(per_commit), False, outcome="failed", reason=err)
                     sizes_after_branch.append(int(st.get("size", 0)))
@@ -122,7 +124,7 @@ def _run_case(
                         )
                     )
 
-            ok, final_st, err = probe_store_stats(cli, store)
+            ok, final_st, err = probe_store_stats(cli, store, backend=backend)
             if not ok:
                 return StorageRowResult(case.case, "file", len(per_commit), False, outcome="failed", reason=err)
             final_size = int(final_st.get("size", 0))
@@ -157,10 +159,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--env", required=True, help="Path to campaign env.json")
     parser.add_argument("--date", default=date.today().isoformat(), help="Report date YYYY-MM-DD")
     parser.add_argument("--input-cache", default="/tmp/layerfs-bench-inputs", help="Read-only closed input cache dir")
+    add_store_arg(parser)
     args = parser.parse_args(argv)
 
-    cli_path, layerfs_root, bundle_dir, identity = load_env_metadata(args.env)
-    cli = LayerFSCLI(cli_path, layerfs_root, bundle_dir=bundle_dir)
+    cli, identity, backend = resolve_store_context(args.env, args.store)
     cache_root = Path(args.input_cache)
     cache_root.mkdir(parents=True, exist_ok=True)
     base_dir = cache_root / "pseudo-tree-10k"
@@ -174,7 +176,7 @@ def main(argv: list[str] | None = None) -> int:
     rows: list[StorageRowResult] = []
     for c in build_cases():
         print(f"[history-growth] running {c.case}...", flush=True)
-        r = _run_case(cli, cleanup, c, base_dir, base_state, wfu.total_bytes)
+        r = _run_case(cli, cleanup, c, base_dir, base_state, wfu.total_bytes, backend)
         rows.append(r)
         print(f"[history-growth] {c.case}: ok={r.ok} raw={fmt_mb(r.raw_mb)}MB stored={fmt_mb(r.stored_mb)}MB", flush=True)
 
@@ -193,7 +195,7 @@ def main(argv: list[str] | None = None) -> int:
             )
 
     limitations = [
-        f"Machine: {identity.machine_spec}; nothing timed; host `file` route; Store `dedupe` field unused.",
+        f"Machine: {identity.machine_spec}; nothing timed; `file` route; Store `dedupe` field unused.",
         "H01–H03 share the `#221` 10,000-file generated pseudo-source tree (~60 MB) with seeded 5-op Commits.",
     ]
     md = render_storage_report(
@@ -204,14 +206,14 @@ def main(argv: list[str] | None = None) -> int:
         identity=identity,
         host_start=host_start,
         host_end=host_end,
-        command_str=f"python3 fs-storage/history-growth/src/run.py --env {args.env}",
+        command_str=format_run_command("fs-storage/history-growth/src/run.py", args.env, args.store),
         rows=rows,
         observations=obs,
         limitations=limitations,
         cleanup=cleanup,
     )
-    report_path = write_report(REPO_ROOT, args.date, "history-growth", identity.layerfs_commit, md)
-    save_local_evidence(REPO_ROOT, args.date, "history-growth", identity.layerfs_commit, {"rows": rows})
+    report_path = write_report(REPO_ROOT, args.date, "history-growth", identity.layerfs_commit, md, campaign=backend.campaign)
+    save_local_evidence(REPO_ROOT, args.date, "history-growth", identity.layerfs_commit, {"rows": rows}, campaign=backend.campaign)
     print(f"[history-growth] report written to {report_path}", flush=True)
     return 0
 

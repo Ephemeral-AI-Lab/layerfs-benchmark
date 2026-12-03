@@ -15,7 +15,7 @@ sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from cases import CompactCase, build_cases
-from shared.src.cli import LayerFSCLI, capture_host_metrics, load_env_metadata
+from shared.src.cli import LayerFSCLI, capture_host_metrics
 from shared.src.generators import (
     PseudoTreeState,
     SeededEditGenerator,
@@ -32,6 +32,11 @@ from shared.src.runner import (
     probe_commits_detail,
     probe_store_stats,
 )
+from shared.src.store import StoreBackend, add_store_arg, format_run_command, resolve_store_context
+
+
+def _opt_int(value) -> int | None:
+    return None if value is None else int(value)
 
 
 def _run_case(
@@ -41,16 +46,17 @@ def _run_case(
     base_dir: Path,
     base_state: PseudoTreeState,
     base_wfu_bytes: int,
+    backend: StoreBackend,
 ) -> StorageRowResult:
     store, project, _ = make_row_names("compact", case.case)
-    tracker = ResourceTracker()
+    tracker = ResourceTracker(backend=backend)
     try:
         with tempfile.TemporaryDirectory(prefix=f"lfs-{case.case}-") as td:
             td_p = Path(td)
-            if not cli.call(["store", "create", store], timeout_s=60.0).ok:
-                return StorageRowResult(case.case, "file", 0, False, outcome="failed", reason="store create failed")
-            tracker.add_store(store)
-            ok, empty_st, err = probe_store_stats(cli, store)
+            c_res = backend.create(cli, tracker, store, timeout_s=60.0)
+            if not c_res.ok:
+                return StorageRowResult(case.case, "file", 0, False, outcome="failed", reason=f"store create: {c_res.error}")
+            ok, empty_st, err = probe_store_stats(cli, store, backend=backend)
             if not ok:
                 return StorageRowResult(case.case, "file", 0, False, outcome="failed", reason=err)
             empty_size = int(empty_st.get("size", 0))
@@ -58,7 +64,7 @@ def _run_case(
             res = cli.call(["project", "init", f"{store}/{project}", str(base_dir)], timeout_s=180.0)
             if not res.ok:
                 return StorageRowResult(case.case, "file", 0, False, outcome="failed", reason=f"init: {res.error}")
-            ok, init_st, err = probe_store_stats(cli, store)
+            ok, init_st, err = probe_store_stats(cli, store, backend=backend)
             if not ok:
                 return StorageRowResult(case.case, "file", 0, False, outcome="failed", reason=err)
             init_store_size = int(init_st.get("size", 0))
@@ -94,7 +100,7 @@ def _run_case(
                     if not res.ok:
                         return StorageRowResult(case.case, "file", len(per_commit), False, outcome="failed", reason=f"apply {b_name}#{c_idx+1}: {res.error}")
                 # Probe Store size once per branch (and collect detail commits for surviving branches)
-                ok, st_b, err = probe_store_stats(cli, store)
+                ok, st_b, err = probe_store_stats(cli, store, backend=backend)
                 if not ok:
                     return StorageRowResult(case.case, "file", len(per_commit), False, outcome="failed", reason=err)
                 sz_b = int(st_b.get("size", 0))
@@ -115,7 +121,7 @@ def _run_case(
                         )
                     )
 
-            ok, before_st, err = probe_store_stats(cli, store)
+            ok, before_st, err = probe_store_stats(cli, store, backend=backend)
             if not ok:
                 return StorageRowResult(case.case, "file", len(per_commit), False, outcome="failed", reason=err)
             before_size = int(before_st.get("size", 0))
@@ -132,7 +138,7 @@ def _run_case(
             if not cp_res.ok or not isinstance(cp_res.data, dict):
                 return StorageRowResult(case.case, "file", len(per_commit), False, outcome="failed", reason=f"store compact: {cp_res.error}")
 
-            ok, after_st, err = probe_store_stats(cli, store)
+            ok, after_st, err = probe_store_stats(cli, store, backend=backend)
             if not ok:
                 return StorageRowResult(case.case, "file", len(per_commit), False, outcome="failed", reason=err)
             after_size = int(after_st.get("size", 0))
@@ -145,11 +151,11 @@ def _run_case(
                 after_stored_b=after_stored,
                 before_branches=case.total_branches + 1,  # including main
                 after_branches=(case.total_branches - case.remove_branches) + 1,
-                freed_bytes=int(cp_res.data.get("freed_bytes", 0)),
-                dead_bytes=int(cp_res.data.get("dead_bytes", 0)),
-                reusable_bytes=int(cp_res.data.get("reusable_bytes", 0)),
-                peak_temp_bytes=int(cp_res.data.get("peak_temp_bytes", 0)),
-                residue_bytes=int(cp_res.data.get("residue_bytes", 0)),
+                freed_bytes=int(cp_res.data.get("freed_bytes") or 0),
+                dead_bytes=int(cp_res.data.get("dead_bytes") or 0),
+                reusable_bytes=_opt_int(cp_res.data.get("reusable_bytes")),
+                peak_temp_bytes=_opt_int(cp_res.data.get("peak_temp_bytes")),
+                residue_bytes=_opt_int(cp_res.data.get("residue_bytes")),
                 zero_reasons=cp_res.data.get("zero_reasons", []),
             )
 
@@ -187,10 +193,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--env", required=True, help="Path to campaign env.json")
     parser.add_argument("--date", default=date.today().isoformat(), help="Report date YYYY-MM-DD")
     parser.add_argument("--input-cache", default="/tmp/layerfs-bench-inputs", help="Read-only closed input cache dir")
+    add_store_arg(parser)
     args = parser.parse_args(argv)
 
-    cli_path, layerfs_root, bundle_dir, identity = load_env_metadata(args.env)
-    cli = LayerFSCLI(cli_path, layerfs_root, bundle_dir=bundle_dir)
+    cli, identity, backend = resolve_store_context(args.env, args.store)
     cache_root = Path(args.input_cache)
     cache_root.mkdir(parents=True, exist_ok=True)
     base_dir = cache_root / "pseudo-tree-10k"
@@ -204,7 +210,7 @@ def main(argv: list[str] | None = None) -> int:
     rows: list[StorageRowResult] = []
     for c in build_cases():
         print(f"[compact] running {c.case} ({c.total_branches} branches, remove {c.remove_branches})...", flush=True)
-        r = _run_case(cli, cleanup, c, base_dir, base_state, wfu.total_bytes)
+        r = _run_case(cli, cleanup, c, base_dir, base_state, wfu.total_bytes, backend)
         rows.append(r)
         if r.ok and r.compact:
             print(
@@ -220,16 +226,17 @@ def main(argv: list[str] | None = None) -> int:
     for r in rows:
         if r.ok and r.compact:
             cp = r.compact
+            reusable_str = f"{cp.reusable_bytes:,} B" if cp.reusable_bytes is not None else "null"
             obs.append(
                 f"{r.case}: `freed_bytes` = {cp.freed_bytes:,} B (`dead_bytes` = {cp.dead_bytes:,} B, "
-                f"`reusable_bytes` = {cp.reusable_bytes:,} B); Store `size` {cp.before_store_size_b / 1e6:.2f} MB → "
+                f"`reusable_bytes` = {reusable_str}); Store `size` {cp.before_store_size_b / 1e6:.2f} MB → "
                 f"{cp.after_store_size_b / 1e6:.2f} MB; `stored_bytes` {cp.before_stored_b / 1e6:.2f} MB → {cp.after_stored_b / 1e6:.2f} MB."
             )
     if not obs:
         obs.append("No rows succeeded; see Failed and unrun rows.")
 
     limitations = [
-        f"Machine: {identity.machine_spec}; nothing timed; host `file` route; 2.0 `store compact --detail` used unmodified.",
+        f"Machine: {identity.machine_spec}; nothing timed; `file` route; 2.0 `store compact --detail` used unmodified.",
         "For readability, Per Commit tables on >30-commit rows display base + first 5 + last 5 Commits; Headline aggregates all Commits.",
     ]
     md = render_storage_report(
@@ -240,14 +247,14 @@ def main(argv: list[str] | None = None) -> int:
         identity=identity,
         host_start=host_start,
         host_end=host_end,
-        command_str=f"python3 fs-storage/compact/src/run.py --env {args.env}",
+        command_str=format_run_command("fs-storage/compact/src/run.py", args.env, args.store),
         rows=rows,
         observations=obs,
         limitations=limitations,
         cleanup=cleanup,
     )
-    report_path = write_report(REPO_ROOT, args.date, "compact", identity.layerfs_commit, md)
-    save_local_evidence(REPO_ROOT, args.date, "compact", identity.layerfs_commit, {"rows": rows})
+    report_path = write_report(REPO_ROOT, args.date, "compact", identity.layerfs_commit, md, campaign=backend.campaign)
+    save_local_evidence(REPO_ROOT, args.date, "compact", identity.layerfs_commit, {"rows": rows}, campaign=backend.campaign)
     print(f"[compact] report written to {report_path}", flush=True)
     return 0
 

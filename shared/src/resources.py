@@ -5,9 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import re
 import time
+from typing import TYPE_CHECKING
 import uuid
 
 from .cli import LayerFSCLI
+
+if TYPE_CHECKING:
+    from .store import StoreBackend
 
 
 def sanitize_token(text: str, max_len: int = 20) -> str:
@@ -38,10 +42,14 @@ class CleanupRecord:
 class ResourceTracker:
     """Tracks exact resources created by one row and cleans them in reverse order."""
 
-    def __init__(self) -> None:
+    def __init__(self, backend: StoreBackend | None = None) -> None:
+        from .store import SqliteStoreBackend
+
+        self.backend: StoreBackend = backend if backend is not None else SqliteStoreBackend()
         self.workspaces: list[str] = []
         self.sandboxes: list[str] = []
         self.stores: list[str] = []
+        self.databases: list[str] = []
 
     def add_workspace(self, handle: str) -> None:
         if handle and handle not in self.workspaces:
@@ -67,13 +75,21 @@ class ResourceTracker:
         if name in self.stores:
             self.stores.remove(name)
 
+    def add_database(self, name: str) -> None:
+        if name and name not in self.databases:
+            self.databases.append(name)
+
+    def remove_database_record(self, name: str) -> None:
+        if name in self.databases:
+            self.databases.remove(name)
+
     def cleanup(self, cli: LayerFSCLI, *, timeout_s: float = 60.0) -> list[CleanupRecord]:
-        """Release any remaining owned resources (workspaces -> sandboxes -> stores).
+        """Release any remaining owned resources (workspaces -> sandboxes -> stores -> databases).
 
         If a timed-out Exec left a command running in a Workspace (`Busy`),
-        cancel it first via `workspace cancel` before unmounting. If a timed-out
-        worker read is still draining on a Store (`InUse`), wait briefly once for
-        the worker to release it before removing the Store.
+        cancel it first via `workspace cancel` before unmounting. Store removal
+        delegates to `self.backend` (`store remove` for SQLite; `store disconnect`
+        plus `DROP DATABASE` for PostgreSQL).
         """
         records: list[CleanupRecord] = []
 
@@ -94,16 +110,16 @@ class ResourceTracker:
                 self.remove_sandbox_record(sb)
 
         for store in list(reversed(self.stores)):
-            res = cli.call(["store", "remove", store], timeout_s=timeout_s)
-            if not res.ok and "InUse" in res.error:
-                for wait_s in (2.0, 5.0, 10.0):
-                    time.sleep(wait_s)
-                    res = cli.call(["store", "remove", store], timeout_s=timeout_s)
-                    if res.ok or "InUse" not in res.error:
-                        break
+            res = self.backend.remove(cli, store, timeout_s=timeout_s)
             records.append(CleanupRecord("store", store, res.ok, res.error))
             if res.ok:
                 self.remove_store_record(store)
+
+        for db in list(reversed(self.databases)):
+            ok, err = self.backend.drop_database(db, timeout_s=timeout_s)
+            records.append(CleanupRecord("database", db, ok, err))
+            if ok:
+                self.remove_database_record(db)
 
         return records
 
@@ -113,6 +129,7 @@ class ResourceTracker:
         items.extend(f"workspace:{w}" for w in self.workspaces)
         items.extend(f"sandbox:{s}" for s in self.sandboxes)
         items.extend(f"store:{s}" for s in self.stores)
+        items.extend(f"database:{d}" for d in self.databases)
         return items
 
 
