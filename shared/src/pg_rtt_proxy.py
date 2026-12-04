@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import queue
 import socket
 import struct
 import threading
@@ -125,13 +126,27 @@ class PgRttProxy:
             buf.extend(chunk)
         return bytes(buf)
 
-    def _relay_s2c(self, src: socket.socket, dst: socket.socket) -> None:
+    def _pipe_sender(
+        self,
+        q: "queue.Queue[Optional[tuple[float, bytes]]]",
+        dst: socket.socket,
+    ) -> None:
+        """Deliver queued bytes once their one-way propagation delay expires.
+
+        Modelling each direction as a constant-latency pipe (delay = rtt/2)
+        ensures serial request/response cycles incur full RTT while pipelined
+        multi-statement flights (e.g. batched Parse/Sync) travel together in
+        one flight, matching real TCP network physics.
+        """
         try:
-            while not self._stop.is_set():
-                data = src.recv(65536)
-                if not data:
+            while True:
+                item = q.get()
+                if item is None:
                     break
-                self._add(rx_bytes=len(data))
+                deliver_at, data = item
+                now = time.monotonic()
+                if deliver_at > now:
+                    time.sleep(deliver_at - now)
                 dst.sendall(data)
         except OSError:
             pass
@@ -140,6 +155,24 @@ class PgRttProxy:
                 dst.shutdown(socket.SHUT_WR)
             except OSError:
                 pass
+
+    def _relay_s2c(self, src: socket.socket, dst: socket.socket) -> None:
+        q: "queue.Queue[Optional[tuple[float, bytes]]]" = queue.Queue()
+        sender = threading.Thread(target=self._pipe_sender, args=(q, dst), daemon=True)
+        sender.start()
+        try:
+            while not self._stop.is_set():
+                data = src.recv(65536)
+                if not data:
+                    break
+                self._add(rx_bytes=len(data))
+                half = (self.rtt_ms / 2000.0) if self.rtt_ms > 0.0 else 0.0
+                q.put((time.monotonic() + half, data))
+        except OSError:
+            pass
+        finally:
+            q.put(None)
+            sender.join(timeout=2.0)
 
     def _handle_client(self, client: socket.socket) -> None:
         try:
@@ -152,9 +185,15 @@ class PgRttProxy:
             return
 
         self._add(conns=1)
-        # TCP 3-way handshake + initial RTT is approximated on Startup/SSLRequest
         s2c = threading.Thread(target=self._relay_s2c, args=(upstream, client), daemon=True)
         s2c.start()
+        c2s_q: "queue.Queue[Optional[tuple[float, bytes]]]" = queue.Queue()
+        c2s_sender = threading.Thread(target=self._pipe_sender, args=(c2s_q, upstream), daemon=True)
+        c2s_sender.start()
+
+        def send_upstream(frame: bytes) -> None:
+            half = (self.rtt_ms / 2000.0) if self.rtt_ms > 0.0 else 0.0
+            c2s_q.put((time.monotonic() + half, frame))
 
         try:
             # Phase 1: Startup / SSLRequest (untagged 4-byte length + 4-byte code)
@@ -171,8 +210,7 @@ class PgRttProxy:
                     return
                 frame = hdr + rest
                 self._add(tx_bytes=len(frame), hs_rt=1)
-                self._inject_rtt(1)
-                upstream.sendall(frame)
+                send_upstream(frame)
                 if code == 80877103:  # SSLRequest (PG responds 'N' or 'S')
                     continue
                 elif code == 80877102:  # CancelRequest (closes connection)
@@ -207,19 +245,14 @@ class PgRttProxy:
                     parses=parses,
                     stmts=stmts,
                 )
-                # Inject RTT only at true wire sync boundaries (p, Q, S).
-                # Pipelined P/B/D/E frames before S incur 0 extra RTT until S arrives!
-                self._inject_rtt(hs + qrt)
-                upstream.sendall(frame)
+                send_upstream(frame)
                 if tag == "X":  # Terminate
                     break
         except OSError:
             pass
         finally:
-            try:
-                upstream.shutdown(socket.SHUT_WR)
-            except OSError:
-                pass
+            c2s_q.put(None)
+            c2s_sender.join(timeout=2.0)
             s2c.join(timeout=2.0)
             try:
                 upstream.close()
