@@ -1,0 +1,20 @@
+# deltabox-lite's default agent policy (crates/deltabox-core/src/policy.rs,
+# Policy::default_agent, at 2c8765964782), plus read access to the two input
+# folders the cases copy from. Nothing else differs.
+[filesystem]
+read = [".", "/usr", "/bin", "/lib", "/lib64", "/etc", "/run", "/work/inputs", "/opt/data"]
+write = ["."]
+deny = [".env", ".env.*", "*.pem", "*.key", ".ssh", ".aws", ".gnupg", ".git-credentials",
+        "Library/Keychains", "Keychains", "id_rsa", "id_ed25519"]
+allow_approval = true
+
+[network]
+mode = "allow_audit"
+allow_approval = false
+allow_private = false
+
+[limits]
+max_processes = 32
+max_open_files = 1024
+max_write_bytes = 16777216
+max_storage_bytes = 1073741824
