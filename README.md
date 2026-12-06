@@ -28,6 +28,7 @@ unless a report says otherwise.
 | 2 | [fs-workspace-lifecycle](#fs-workspace-lifecycle) | Speed of Workspaces over time: Mount and Commit as history and Branch count grow, repeated cycles, and Workspaces committing at once. | [layerfs-project#220](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/220) | [branch-count](fs-workspace-lifecycle/branch-count/), [concurrent-commits](fs-workspace-lifecycle/concurrent-commits/), [history-depth](fs-workspace-lifecycle/history-depth/), [repeat-cycles](fs-workspace-lifecycle/repeat-cycles/) |
 | 3 | [fs-store-calls](#fs-store-calls) | Speed of calls on a project with no Sandbox or mount: `commit`, `branch` and `file` reads and writes, as history, Branch count and tree size grow. | [layerfs-project#222](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/222) | [branch-calls](fs-store-calls/branch-calls/), [file-reads](fs-store-calls/file-reads/), [file-writes](fs-store-calls/file-writes/), [history-reads](fs-store-calls/history-reads/) |
 | 4 | [fs-basic](#fs-basic) | Speed of standard filesystem benchmark tools through a mounted Workspace: small files (smallfile), metadata (mdtest) and file I/O (fio). | [layerfs-project#223](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/223) | [fio](fs-basic/fio/), [mdtest](fs-basic/mdtest/), [smallfile](fs-basic/smallfile/) |
+| 5 | [comparision](#comparision) | LayerFS against other agent filesystem tools on one machine, with the same inputs and arms side by side. | — | [deltabox](comparision/deltabox/) |
 
 ## fs-workspace-one-shot
 
@@ -84,6 +85,14 @@ unless a report says otherwise.
 | [fio](fs-basic/fio/) | workspace | speed | sequential and random file I/O time | 2026-12-03 · `c85cef55` (postgresql) · 4 of 4 rows ran; none failed; all times are diagnostics · [report](result/2026-12-03/fio/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
 | [mdtest](fs-basic/mdtest/) | workspace | speed | create, stat and remove time for 512 empty files or directories | 2026-12-03 · `c85cef55` (postgresql) · 2 of 2 rows ran; none failed; all times are diagnostics · [report](result/2026-12-03/mdtest/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
 | [smallfile](fs-basic/smallfile/) | workspace | speed | two-worker small-file create, read, stat, rename and delete time | 2026-12-03 · `c85cef55` (postgresql) · 5 of 5 rows ran; none failed; all times are diagnostics · [report](result/2026-12-03/smallfile/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
+
+## comparision
+
+[comparision/](comparision/) · spec —
+
+| Benchmark | Group | Measures | What it measures | Latest run |
+| --- | --- | --- | --- | --- |
+| [deltabox](comparision/deltabox/) | workspace | storage, speed | LayerFS against deltabox-lite: bytes kept and per-call speed for agent-sized changes | 2026-12-07 · `27dcb85d` (speed) · 22 of 24 rows ran; 2 failed; all times are diagnostics · [report](result/2026-12-07/deltabox/27dcb85dc6fa45cb3c65396d2e6957bfa6ed4109/speed/report.md) |
 <!-- index:end -->
 
 ## Layout
