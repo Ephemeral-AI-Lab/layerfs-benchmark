@@ -124,6 +124,13 @@ comparision/deltabox/image/build.sh <layerfs-checkout> <deltabox-lite-checkout>
 
 The result is about 3.2 GB. To compare other versions, change the two commits in `build.sh` and `run.sh`: the image tag and the identity a report records come from them.
 
+**LayerFS after `27dcb85dc6`.** From `a4df65c303` (one root, one build) on, the image needs more than a new commit:
+
+- On Linux the host daemon is the one in the CLI's sealed bundle (`<build>/bundle/linux-<arch>/`, with `bundle.json`), not one beside the CLI. Stage 2 has to produce a build folder holding `bin/layerfs` and a sealed `bundle/linux-<arch>/`; `tools/linux_bundle.py seal --dest <build>` in LayerFS seals one.
+- `machine update linux-host --daemon` no longer exists: drop that call in [_lib/arms.py](_lib/arms.py).
+- Every call needs an author: set `LAYERFS_AUTHOR` in the arms' environment.
+- The arms already pass `--json`, which LayerFS now needs (it answers in text by default).
+
 ## Run
 
 Run each suite from a plain copy of this repository: a clone, `git archive` or `layerfs project export`. Don't use a bind of a LayerFS mount: Docker would keep it busy.

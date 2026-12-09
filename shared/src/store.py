@@ -404,8 +404,8 @@ def resolve_store_context(
     """Load `env.json` and construct `(cli, identity, backend)` for the selected `--store`."""
     if store_kind not in VALID_STORES:
         raise ValueError(f"unsupported store backend {store_kind!r}; expected one of {VALID_STORES}")
-    cli_path, layerfs_root, bundle_dir, identity = load_env_metadata(env_path)
-    cli = LayerFSCLI(cli_path, layerfs_root, bundle_dir=bundle_dir)
+    cli_path, layerfs_root, author, identity = load_env_metadata(env_path)
+    cli = LayerFSCLI(cli_path, layerfs_root, author=author)
     if store_kind == "sqlite":
         return cli, identity, SqliteStoreBackend()
 

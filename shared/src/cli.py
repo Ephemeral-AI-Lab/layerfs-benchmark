@@ -4,6 +4,10 @@ Strict rules (#218 / AGENTS.md):
 - Public `layerfs` CLI only, invoked by absolute path with argument arrays.
 - Single attempt per call, zero automatic retries.
 - Both CLI exit code and Workspace Exec `exit_code` are checked.
+- Every call passes `--json` (LayerFS answers in text by default) and names an
+  author (`LAYERFS_AUTHOR`; LayerFS refuses a call without one).
+- The CLI finds its daemon and Linux bundle in its own build folder
+  (`<build>/bin/layerfs`, `<build>/bundle/linux-<arch>/`); nothing else names them.
 """
 
 from __future__ import annotations
@@ -141,12 +145,16 @@ def capture_host_metrics(host_path: str | Path = "/", docker_path: str | Path | 
     )
 
 
-def load_env_metadata(path: str | Path) -> tuple[Path, Path, Path | None, RunIdentity]:
-    """Load pinned campaign environment metadata written by Phase 0 setup."""
+def load_env_metadata(path: str | Path) -> tuple[Path, Path, str | None, RunIdentity]:
+    """Load pinned campaign environment metadata written by Phase 0 setup.
+
+    `cli_path` is the `layerfs` of a build folder (its daemon and sealed Linux
+    bundle beside it); `author`, when given, names every call's author.
+    """
     raw = json.loads(Path(path).read_text(encoding="utf-8"))
     cli_path = Path(raw["cli_path"]).resolve()
     layerfs_root = Path(raw["layerfs_root"]).resolve()
-    bundle_dir = Path(raw["bundle_dir"]).resolve() if raw.get("bundle_dir") else None
+    author = raw.get("author") or None
     identity = RunIdentity(
         layerfs_commit=raw["layerfs_commit"],
         cli_sha256=raw["cli_sha256"],
@@ -166,7 +174,7 @@ def load_env_metadata(path: str | Path) -> tuple[Path, Path, Path | None, RunIde
         store_spec=raw.get("store_spec", "SQLite, `normal` profile, on the `docker` machine"),
         host_arch=raw.get("host_arch", "x86_64"),
     )
-    return cli_path, layerfs_root, bundle_dir, identity
+    return cli_path, layerfs_root, author, identity
 
 
 class LayerFSCLI:
@@ -177,21 +185,22 @@ class LayerFSCLI:
         cli_path: str | Path,
         layerfs_root: str | Path,
         *,
-        bundle_dir: str | Path | None = None,
+        author: str | None = None,
         extra_env: dict[str, str] | None = None,
     ) -> None:
         self.cli_path = Path(cli_path)
         if not self.cli_path.is_absolute():
             raise ValueError(f"cli_path must be absolute: {self.cli_path}")
         self.layerfs_root = Path(layerfs_root)
-        self.bundle_dir = Path(bundle_dir) if bundle_dir is not None else None
+        self.author = author
         self.extra_env = dict(extra_env or {})
 
     def _env(self) -> dict[str, str]:
         env = os.environ.copy()
         env["LAYERFS_ROOT"] = str(self.layerfs_root)
-        if self.bundle_dir is not None:
-            env["LAYERFS_BUNDLE"] = str(self.bundle_dir)
+        # every call names an author; without one here, the caller's LAYERFS_AUTHOR
+        if self.author:
+            env["LAYERFS_AUTHOR"] = self.author
         env.update(self.extra_env)
         return env
 
@@ -203,7 +212,8 @@ class LayerFSCLI:
         timeout_s: float = 15.0,
     ) -> CallResult:
         """Execute one public CLI call with no retries and measure wall time in ms."""
-        argv = [str(self.cli_path), *args]
+        # LayerFS answers in text unless asked for JSON
+        argv = [str(self.cli_path), *args, "--json"]
         start_ns = time.perf_counter_ns()
         try:
             proc = subprocess.run(

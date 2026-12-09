@@ -21,6 +21,22 @@ and matched CLI/daemon/bundle identities; use the absolute CLI path. Read the
 selected source's applicable instructions and check command grammar with
 `layerfs help <family> [<call>]` when changing product versions.
 
+- **One build folder.** The CLI runs the daemon and the sealed Linux bundle of
+  its own build folder: `<build>/bin/layerfs`, `<build>/bin/layerfs-daemon`
+  (macOS host) and `<build>/bundle/linux-<arch>/` (`bundle.json` with its hash;
+  on Linux the host daemon is the bundle's). Nothing else names them: there is
+  no bundle setting, `machine update --daemon` or runtime install. A missing
+  bundle is refused `Unsupported`, one sealed from another commit `Unavailable`
+  (`python3 tools/linux_bundle.py seal --dest <build>` in LayerFS seals one).
+  Point `cli_path` at that folder's `bin/layerfs`.
+- **An author on every call.** LayerFS refuses a call that names none; set
+  `LAYERFS_AUTHOR` (the shared runner takes it from `env.json` `author`). Each
+  Commit records it.
+- **Ask for JSON.** LayerFS answers in text by default; pass `--json` on every
+  call (the shared runner does).
+- **Exit codes.** 0 done, 2 wrong command line, 125 refused, 130 stopped
+  (`--detail` adds `{ phase, committed, where }`); the reason is on stderr.
+
 | Operation | Command |
 | --- | --- |
 | Home | `layerfs home init` (once, under a private `LAYERFS_ROOT`) |
@@ -34,7 +50,7 @@ selected source's applicable instructions and check command grammar with
 Parse the mount answer's `workspace` handle (`<sandbox>:<name>`); do not pass
 its filesystem `path` as the ID.
 Invoke the CLI with argument arrays, quote the Exec command correctly, and check
-both the CLI exit and workload `exit_code`. JSON is the default output.
+both the CLI exit and workload `exit_code`.
 
 No SDK imports, private worker calls, direct Store SQL or manual deletion of
 LayerFS runtime state. Provider and database administration may use their owning
