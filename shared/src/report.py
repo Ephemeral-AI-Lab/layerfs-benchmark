@@ -59,8 +59,9 @@ _PG_SYNC_NOTE = (
     "disk sync, whereas a SQLite `normal` Commit does not."
 )
 _PG_CALL_ROUTE_NOTE = (
-    "Direct Store calls (`fs-store-calls`) run in the CLI's own process against the PostgreSQL "
-    "server; on SQLite they go through the `docker` machine's worker. Those tables compare different routes."
+    "Direct Store calls (`fs-store-calls`) on PostgreSQL go through the host worker on the CLI's computer, "
+    "which keeps PostgreSQL sessions open between calls; on SQLite they go through the `docker` machine's "
+    "worker. Those tables compare different routes."
 )
 _PG_STORAGE_NOTE = (
     "Store bytes are PostgreSQL database pages (`pg_database_size`) against a SQLite file: "
