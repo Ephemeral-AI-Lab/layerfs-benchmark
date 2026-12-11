@@ -20,6 +20,8 @@ python3 fs-store-calls/history-reads/src/run.py --env <env.json>
 <!-- runs:begin -->
 | Date | LayerFS commit | Outcome | Report |
 | --- | --- | --- | --- |
+| 2026-12-10 | `8c23ee95ff` (postgresql) | 18 of 18 rows ran; none failed; all times are diagnostics; macOS host (Apple M3 Max, Docker Desktop), not the reference machine | [report](../../result/2026-12-10/history-reads/8c23ee95ffc8d0e1c4387d0da8af2a9364809939/postgresql/report.md) |
+| 2026-12-10 | `8c23ee95ff` | 18 of 18 rows ran; none failed; all times are diagnostics; macOS host (Apple M3 Max, Docker Desktop), not the reference machine | [report](../../result/2026-12-10/history-reads/8c23ee95ffc8d0e1c4387d0da8af2a9364809939/report.md) |
 | 2026-12-03 | `c85cef5569` (postgresql) | 18 of 18 rows ran; none failed; all times are diagnostics | [report](../../result/2026-12-03/history-reads/c85cef5569001736d6292411f3ecbcb5658c1e12/postgresql/report.md) |
 | 2026-12-02 | `c85cef5569` | 18 of 18 rows ran; none failed; all times are diagnostics | [report](../../result/2026-12-02/history-reads/c85cef5569001736d6292411f3ecbcb5658c1e12/report.md) |
 <!-- runs:end -->

@@ -45,20 +45,24 @@ Every suite accepts `--store sqlite|postgresql` (default: `sqlite`).
 
 ## Environment file (`--env <env.json>`)
 
-Every suite accepts `--env <env.json>` with the pinned LayerFS build, bundle,
-and `layerfs-bench:v2` image metadata. For `--store postgresql`, include the
+Every suite accepts `--env <env.json>` with the pinned LayerFS build and
+`layerfs-bench:v2` image metadata. `cli_path` is the `bin/layerfs` of a LayerFS
+build folder: the CLI runs that folder's daemon and its sealed bundle
+`bundle/linux-<arch>/`, so nothing else names them. `author` is every call's
+`LAYERFS_AUTHOR` (LayerFS refuses a call without one; when it is left out, the
+caller's own `LAYERFS_AUTHOR` is used). For `--store postgresql`, include the
 optional `postgresql` block (ignored during SQLite runs):
 
 ```json
 {
-  "cli_path": "/abs/path/to/layerfs",
+  "cli_path": "/abs/path/to/build/bin/layerfs",
+  "author": "<who runs it, e.g. claude_code_<session id>>",
   "layerfs_root": "/abs/path/to/private-layerfs-root",
-  "bundle_dir": "/abs/path/to/bundle/linux-x86_64",
   "bench_data_dir": "/abs/path/to/exported-bench-data",
   "layerfs_commit": "<40-char LayerFS commit>",
   "cli_sha256": "<64-char sha256>",
   "daemon_sha256": "<64-char sha256>",
-  "bundle_sha256": "<64-char bundle hash>",
+  "bundle_sha256": "<bundle hash from build/bundle/linux-<arch>/bundle.json>",
   "build_profile": "release",
   "image_tag": "layerfs-bench:v2",
   "image_id": "sha256:<image id>",

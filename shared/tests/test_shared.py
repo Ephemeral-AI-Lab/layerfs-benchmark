@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import stat
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -68,6 +70,14 @@ args = sys.argv[1:]
 if log_file:
     with open(log_file, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(args) + "\n")
+# as LayerFS main: a call without an author is refused, and the answer is text unless --json
+if not os.environ.get("LAYERFS_AUTHOR"):
+    sys.stderr.write("error: every call needs an author: pass --author <name> or set LAYERFS_AUTHOR  (InvalidInput)\n")
+    sys.exit(125)
+if "--json" not in args:
+    print("done")
+    sys.exit(0)
+args = [a for a in args if a != "--json"]
 
 if args[:2] == ["store", "create"]:
     print(json.dumps({"store": args[2]}))
@@ -142,6 +152,7 @@ class SharedRunnerTests(unittest.TestCase):
         self.cli = LayerFSCLI(
             self.cli_path,
             self.tmp / "root",
+            author="bench-test",
             extra_env={"FAKE_LOG": str(self.log_path)},
         )
         self.identity = RunIdentity(
@@ -154,6 +165,23 @@ class SharedRunnerTests(unittest.TestCase):
             image_id="sha256:" + "4" * 64,
             benchmark_commit="8087786",
         )
+
+    def test_every_call_asks_for_json_and_names_its_author(self) -> None:
+        res = self.cli.call(["store", "create", "s"])
+        self.assertTrue(res.ok)
+        self.assertEqual(res.data, {"store": "s"})
+        logged = json.loads(self.log_path.read_text(encoding="utf-8").splitlines()[-1])
+        self.assertEqual(logged[-1], "--json")
+
+    def test_a_call_without_an_author_is_refused_once(self) -> None:
+        env = {k: v for k, v in os.environ.items() if k != "LAYERFS_AUTHOR"}
+        with mock.patch.dict(os.environ, env, clear=True):
+            cli = LayerFSCLI(self.cli_path, self.tmp / "root", extra_env={"FAKE_LOG": str(self.log_path)})
+            res = cli.call(["store", "create", "s"])
+        self.assertFalse(res.ok)
+        self.assertEqual(res.returncode, 125)
+        self.assertIn("needs an author", res.error)
+        self.assertEqual(len(self.log_path.read_text(encoding="utf-8").splitlines()), 1)
 
     def test_requires_absolute_cli_path(self) -> None:
         with self.assertRaises(ValueError):
@@ -170,6 +198,7 @@ class SharedRunnerTests(unittest.TestCase):
         cli_fail = LayerFSCLI(
             self.cli_path,
             self.tmp / "root",
+            author="bench-test",
             extra_env={"FAKE_LOG": str(self.log_path), "FAIL_STAT": "1"},
         )
         res = cli_fail.call(["file", "stat", "s/p", "lane", "x"])
@@ -477,6 +506,7 @@ class SharedRunnerTests(unittest.TestCase):
         cli_busy = LayerFSCLI(
             self.cli_path,
             self.tmp / "root",
+            author="bench-test",
             extra_env={"FAKE_LOG": str(self.log_path), "FAKE_BUSY_ONCE": str(busy_marker)},
         )
         tr = ResourceTracker()
@@ -485,7 +515,7 @@ class SharedRunnerTests(unittest.TestCase):
         self.assertTrue(all(r.ok for r in recs))
         self.assertEqual(tr.leftovers, [])
         calls = [json.loads(line) for line in self.log_path.read_text(encoding="utf-8").splitlines()]
-        self.assertIn(["workspace", "cancel", "sb1:lane"], calls)
+        self.assertIn(["workspace", "cancel", "sb1:lane", "--json"], calls)
 
     def test_store_arg_default_and_resolve_sqlite_ignores_pg_block(self) -> None:
         import argparse
@@ -512,6 +542,7 @@ class SharedRunnerTests(unittest.TestCase):
                     "bundle_sha256": "3" * 64,
                     "image_id": "sha256:" + "4" * 64,
                     "benchmark_commit": "8087786",
+                    "author": "bench-test",
                     "postgresql": {"container": "broken-incomplete-block"},
                 }
             ),
@@ -624,6 +655,7 @@ class SharedRunnerTests(unittest.TestCase):
         cli_fail = LayerFSCLI(
             self.cli_path,
             self.tmp / "root",
+            author="bench-test",
             extra_env={"FAKE_LOG": str(self.log_path), "FAIL_CONNECT": "1"},
         )
         tracker = ResourceTracker(backend=pg_backend)
