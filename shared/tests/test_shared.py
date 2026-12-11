@@ -751,6 +751,61 @@ class SharedRunnerTests(unittest.TestCase):
         dest_sq = write_report(self.tmp, "2026-12-03", "compact", "a" * 40, st_md)
         self.assertEqual(dest_sq, self.tmp / "result" / "2026-12-03" / "compact" / ("a" * 40) / "report.md")
 
+    def test_postgres_rtt_arg_and_proxy_option(self) -> None:
+        import argparse
+        from shared.src.store import add_store_arg, format_run_command, resolve_store_context
+
+        parser = argparse.ArgumentParser()
+        add_store_arg(parser)
+        parsed = parser.parse_args(["--store", "postgresql", "--pg-rtt-ms", "10"])
+        self.assertEqual(parsed.store, "postgresql")
+        self.assertEqual(parsed.pg_rtt_ms, 10.0)
+        self.assertEqual(
+            format_run_command("fs-store-calls/history/src/run.py", "env.json", "postgresql", pg_rtt_ms=10.0),
+            "python3 fs-store-calls/history/src/run.py --env env.json --store postgresql --pg-rtt-ms 10",
+        )
+        pw_file = self.tmp / "pg-pw-rtt"
+        pw_file.write_text("pw\n", encoding="utf-8")
+        env_path = self.tmp / "env_rtt.json"
+        env_path.write_text(
+            json.dumps(
+                {
+                    "cli_path": str(self.cli.cli_path),
+                    "layerfs_root": str(self.cli.layerfs_root),
+                    "layerfs_commit": "a" * 40,
+                    "cli_sha256": "1" * 64,
+                    "daemon_sha256": "2" * 64,
+                    "bundle_sha256": "4" * 64,
+                    "build_profile": "release",
+                    "image_tag": "layerfs-bench:v2",
+                    "image_id": "sha256:" + "3" * 64,
+                    "benchmark_commit": "abcdef1",
+                    "machine": "docker",
+                    "machine_spec": "test machine",
+                    "store_spec": "SQLite",
+                    "host_arch": "x86_64",
+                    "postgresql": {
+                        "container": "layerfs-bench-pg",
+                        "port": 54329,
+                        "user": "layerfs_bench",
+                        "password_file": str(pw_file),
+                        "image_tag": "postgres:17.12",
+                        "image_digest": "sha256:" + "9" * 64,
+                        "server_version": "17.12",
+                        "cpus": "4",
+                        "memory": "4g",
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        _, ident, backend = resolve_store_context(
+            env_path, "postgresql", psql_runner=lambda _s, _t: (True, "", ""), pg_rtt_ms=2.0
+        )
+        self.assertEqual(ident.campaign, "postgresql-rtt-2ms")
+        self.assertIn("+2 ms simulated RTT", ident.store_spec)
+        self.assertEqual(backend.campaign, "postgresql-rtt-2ms")
+
 
 if __name__ == "__main__":
     unittest.main()

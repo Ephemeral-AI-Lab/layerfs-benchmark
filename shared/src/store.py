@@ -10,6 +10,7 @@ One interface, two backends:
 from __future__ import annotations
 
 import argparse
+import atexit
 from dataclasses import dataclass, replace
 import json
 from pathlib import Path
@@ -19,6 +20,7 @@ import time
 from typing import Any, Callable, TYPE_CHECKING
 
 from .cli import CallResult, LayerFSCLI, RunIdentity, load_env_metadata
+from .pg_rtt_proxy import PgRttProxy
 
 if TYPE_CHECKING:
     from .resources import ResourceTracker
@@ -52,6 +54,8 @@ class PostgresConfig:
     host: str = "127.0.0.1"
     admin_user: str = "postgres"
     synchronous_commit: str = "local"
+    rtt_ms: float = 0.0
+    connect_port: int | None = None
 
     @classmethod
     def from_dict(cls, raw: dict[str, Any]) -> PostgresConfig:
@@ -89,9 +93,10 @@ class PostgresConfig:
         )
 
     def format_store_spec(self) -> str:
+        rtt_note = f", +{self.rtt_ms:g} ms simulated RTT" if self.rtt_ms > 0 else ""
         return (
             f"PostgreSQL {self.server_version} (`{self.image_tag}`, `{self.image_digest}`), "
-            f"`synchronous_commit={self.synchronous_commit}`, "
+            f"`synchronous_commit={self.synchronous_commit}`{rtt_note}, "
             f"server in Docker on `{self.host}:{self.port}` "
             f"(`--cpus {self.cpus}`, `--memory {self.memory}`)"
         )
@@ -246,16 +251,27 @@ class PostgresStoreBackend(StoreBackend):
         config: PostgresConfig,
         *,
         psql_runner: PsqlRunner | None = None,
+        proxy: PgRttProxy | None = None,
     ) -> None:
         self.config = config
         self._psql = psql_runner or _docker_psql_runner(config)
+        self._proxy = proxy
+        if config.rtt_ms > 0:
+            rtt_tag = int(config.rtt_ms) if float(config.rtt_ms).is_integer() else config.rtt_ms
+            self.campaign = f"postgresql-rtt-{rtt_tag}ms"
 
     def db_name(self, store: str) -> str:
         return validate_pg_identifier(store, label="database name")
 
     def store_url(self, store: str) -> str:
         db = self.db_name(store)
-        return f"postgresql://{self.config.host}:{self.config.port}/{db}"
+        port = self.config.connect_port if self.config.connect_port is not None else self.config.port
+        return f"postgresql://{self.config.host}:{port}/{db}"
+
+    def close(self) -> None:
+        if self._proxy is not None:
+            self._proxy.stop()
+            self._proxy = None
 
     def _read_password(self) -> str:
         text = self.config.password_file.read_text(encoding="utf-8")
@@ -378,20 +394,34 @@ class PostgresStoreBackend(StoreBackend):
 
 
 def add_store_arg(parser: argparse.ArgumentParser) -> None:
-    """Register the shared `--store sqlite|postgresql` option (default: `sqlite`)."""
+    """Register the shared `--store sqlite|postgresql` and optional `--pg-rtt-ms` options."""
     parser.add_argument(
         "--store",
         choices=VALID_STORES,
         default="sqlite",
         help="Store backend to benchmark (default: sqlite)",
     )
+    parser.add_argument(
+        "--pg-rtt-ms",
+        type=float,
+        default=0.0,
+        help="Simulated remote RTT in ms for PostgreSQL via wire proxy (#274; default: 0)",
+    )
 
 
-def format_run_command(script_rel: str, env_arg: str, store_kind: str = "sqlite") -> str:
+def format_run_command(
+    script_rel: str,
+    env_arg: str,
+    store_kind: str = "sqlite",
+    *,
+    pg_rtt_ms: float = 0.0,
+) -> str:
     """Render the reproducible runner invocation string for report metadata."""
     base = f"python3 {script_rel} --env {env_arg}"
     if store_kind != "sqlite":
-        return f"{base} --store {store_kind}"
+        base = f"{base} --store {store_kind}"
+        if pg_rtt_ms > 0:
+            base = f"{base} --pg-rtt-ms {pg_rtt_ms:g}"
     return base
 
 
@@ -400,10 +430,13 @@ def resolve_store_context(
     store_kind: str = "sqlite",
     *,
     psql_runner: PsqlRunner | None = None,
+    pg_rtt_ms: float = 0.0,
 ) -> tuple[LayerFSCLI, RunIdentity, StoreBackend]:
     """Load `env.json` and construct `(cli, identity, backend)` for the selected `--store`."""
     if store_kind not in VALID_STORES:
         raise ValueError(f"unsupported store backend {store_kind!r}; expected one of {VALID_STORES}")
+    if pg_rtt_ms < 0:
+        raise ValueError(f"--pg-rtt-ms must be >= 0, got {pg_rtt_ms!r}")
     cli_path, layerfs_root, author, identity = load_env_metadata(env_path)
     cli = LayerFSCLI(cli_path, layerfs_root, author=author)
     if store_kind == "sqlite":
@@ -416,10 +449,27 @@ def resolve_store_context(
     pg_cfg = PostgresConfig.from_dict(pg_raw)
     if psql_runner is None and not pg_cfg.password_file.is_file():
         raise FileNotFoundError(f"PostgreSQL password_file not found: {pg_cfg.password_file}")
+    proxy: PgRttProxy | None = None
+    if pg_rtt_ms > 0:
+        if psql_runner is None:
+            proxy = PgRttProxy(
+                listen_host=pg_cfg.host,
+                listen_port=0,
+                target_host=pg_cfg.host,
+                target_port=pg_cfg.port,
+                rtt_ms=pg_rtt_ms,
+                control_port=None,
+            )
+            proxy.start()
+            atexit.register(proxy.stop)
+            pg_cfg = replace(pg_cfg, rtt_ms=pg_rtt_ms, connect_port=proxy.listen_port)
+        else:
+            pg_cfg = replace(pg_cfg, rtt_ms=pg_rtt_ms)
+    backend = PostgresStoreBackend(pg_cfg, psql_runner=psql_runner, proxy=proxy)
     pg_identity = replace(
         identity,
         store_spec=pg_cfg.format_store_spec(),
         store_backend="postgresql",
-        campaign="postgresql",
+        campaign=backend.campaign,
     )
-    return cli, pg_identity, PostgresStoreBackend(pg_cfg, psql_runner=psql_runner)
+    return cli, pg_identity, backend
