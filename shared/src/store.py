@@ -437,8 +437,8 @@ def resolve_store_context(
         raise ValueError(f"unsupported store backend {store_kind!r}; expected one of {VALID_STORES}")
     if pg_rtt_ms < 0:
         raise ValueError(f"--pg-rtt-ms must be >= 0, got {pg_rtt_ms!r}")
-    cli_path, layerfs_root, author, identity = load_env_metadata(env_path)
-    cli = LayerFSCLI(cli_path, layerfs_root, author=author)
+    cli_path, layerfs_root, caller, identity = load_env_metadata(env_path)
+    cli = LayerFSCLI(cli_path, layerfs_root, caller=caller)
     if store_kind == "sqlite":
         return cli, identity, SqliteStoreBackend()
 

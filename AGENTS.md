@@ -29,9 +29,9 @@ selected source's applicable instructions and check command grammar with
   bundle is refused `Unsupported`, one sealed from another commit `Unavailable`
   (`python3 tools/linux_bundle.py seal --dest <build>` in LayerFS seals one).
   Point `cli_path` at that folder's `bin/layerfs`.
-- **An author on every call.** LayerFS refuses a call that names none; set
-  `LAYERFS_AUTHOR` (the shared runner takes it from `env.json` `author`). Each
-  Commit records it.
+- **A caller on every call.** LayerFS refuses a call that names none (exit
+  125); set `LAYERFS_CALLER` (the shared runner takes it from `env.json`
+  `caller`). Each Commit records it.
 - **Ask for JSON.** LayerFS answers in text by default; pass `--json` on every
   call (the shared runner does).
 - **Exit codes.** 0 done, 2 wrong command line, 125 refused, 130 stopped
