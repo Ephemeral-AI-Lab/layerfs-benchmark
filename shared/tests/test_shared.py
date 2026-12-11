@@ -70,9 +70,9 @@ args = sys.argv[1:]
 if log_file:
     with open(log_file, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(args) + "\n")
-# as LayerFS main: a call without an author is refused, and the answer is text unless --json
-if not os.environ.get("LAYERFS_AUTHOR"):
-    sys.stderr.write("error: every call needs an author: pass --author <name> or set LAYERFS_AUTHOR  (InvalidInput)\n")
+# as LayerFS main: a call without a caller is refused, and the answer is text unless --json
+if not os.environ.get("LAYERFS_CALLER"):
+    sys.stderr.write("error: every call needs a caller: pass --caller <name> or set LAYERFS_CALLER  (InvalidInput)\n")
     sys.exit(125)
 if "--json" not in args:
     print("done")
@@ -152,7 +152,7 @@ class SharedRunnerTests(unittest.TestCase):
         self.cli = LayerFSCLI(
             self.cli_path,
             self.tmp / "root",
-            author="bench-test",
+            caller="bench-test",
             extra_env={"FAKE_LOG": str(self.log_path)},
         )
         self.identity = RunIdentity(
@@ -173,14 +173,14 @@ class SharedRunnerTests(unittest.TestCase):
         logged = json.loads(self.log_path.read_text(encoding="utf-8").splitlines()[-1])
         self.assertEqual(logged[-1], "--json")
 
-    def test_a_call_without_an_author_is_refused_once(self) -> None:
-        env = {k: v for k, v in os.environ.items() if k != "LAYERFS_AUTHOR"}
+    def test_a_call_without_a_caller_is_refused_once(self) -> None:
+        env = {k: v for k, v in os.environ.items() if k != "LAYERFS_CALLER"}
         with mock.patch.dict(os.environ, env, clear=True):
             cli = LayerFSCLI(self.cli_path, self.tmp / "root", extra_env={"FAKE_LOG": str(self.log_path)})
             res = cli.call(["store", "create", "s"])
         self.assertFalse(res.ok)
         self.assertEqual(res.returncode, 125)
-        self.assertIn("needs an author", res.error)
+        self.assertIn("needs a caller", res.error)
         self.assertEqual(len(self.log_path.read_text(encoding="utf-8").splitlines()), 1)
 
     def test_requires_absolute_cli_path(self) -> None:
@@ -198,7 +198,7 @@ class SharedRunnerTests(unittest.TestCase):
         cli_fail = LayerFSCLI(
             self.cli_path,
             self.tmp / "root",
-            author="bench-test",
+            caller="bench-test",
             extra_env={"FAKE_LOG": str(self.log_path), "FAIL_STAT": "1"},
         )
         res = cli_fail.call(["file", "stat", "s/p", "lane", "x"])
@@ -506,7 +506,7 @@ class SharedRunnerTests(unittest.TestCase):
         cli_busy = LayerFSCLI(
             self.cli_path,
             self.tmp / "root",
-            author="bench-test",
+            caller="bench-test",
             extra_env={"FAKE_LOG": str(self.log_path), "FAKE_BUSY_ONCE": str(busy_marker)},
         )
         tr = ResourceTracker()
@@ -542,7 +542,7 @@ class SharedRunnerTests(unittest.TestCase):
                     "bundle_sha256": "3" * 64,
                     "image_id": "sha256:" + "4" * 64,
                     "benchmark_commit": "8087786",
-                    "author": "bench-test",
+                    "caller": "bench-test",
                     "postgresql": {"container": "broken-incomplete-block"},
                 }
             ),
@@ -655,7 +655,7 @@ class SharedRunnerTests(unittest.TestCase):
         cli_fail = LayerFSCLI(
             self.cli_path,
             self.tmp / "root",
-            author="bench-test",
+            caller="bench-test",
             extra_env={"FAKE_LOG": str(self.log_path), "FAIL_CONNECT": "1"},
         )
         tracker = ResourceTracker(backend=pg_backend)

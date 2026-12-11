@@ -48,15 +48,15 @@ Every suite accepts `--store sqlite|postgresql` (default: `sqlite`).
 Every suite accepts `--env <env.json>` with the pinned LayerFS build and
 `layerfs-bench:v2` image metadata. `cli_path` is the `bin/layerfs` of a LayerFS
 build folder: the CLI runs that folder's daemon and its sealed bundle
-`bundle/linux-<arch>/`, so nothing else names them. `author` is every call's
-`LAYERFS_AUTHOR` (LayerFS refuses a call without one; when it is left out, the
-caller's own `LAYERFS_AUTHOR` is used). For `--store postgresql`, include the
+`bundle/linux-<arch>/`, so nothing else names them. `caller` is every call's
+`LAYERFS_CALLER` (LayerFS refuses a call without one; when it is left out, the
+environment's own `LAYERFS_CALLER` is used). For `--store postgresql`, include the
 optional `postgresql` block (ignored during SQLite runs):
 
 ```json
 {
   "cli_path": "/abs/path/to/build/bin/layerfs",
-  "author": "<who runs it, e.g. claude_code_<session id>>",
+  "caller": "<who runs it, e.g. claude_code_<session id>>",
   "layerfs_root": "/abs/path/to/private-layerfs-root",
   "bench_data_dir": "/abs/path/to/exported-bench-data",
   "layerfs_commit": "<40-char LayerFS commit>",

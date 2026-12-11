@@ -128,7 +128,7 @@ The result is about 3.2 GB. To compare other versions, change the two commits in
 
 - On Linux the host daemon is the one in the CLI's sealed bundle (`<build>/bundle/linux-<arch>/`, with `bundle.json`), not one beside the CLI. Stage 2 has to produce a build folder holding `bin/layerfs` and a sealed `bundle/linux-<arch>/`; `tools/linux_bundle.py seal --dest <build>` in LayerFS seals one.
 - `machine update linux-host --daemon` no longer exists: drop that call in [_lib/arms.py](_lib/arms.py).
-- Every call needs an author: set `LAYERFS_AUTHOR` in the arms' environment.
+- Every call needs a caller (LayerFS #1133 renamed it from author): set `LAYERFS_CALLER` in the arms' environment.
 - The arms already pass `--json`, which LayerFS now needs (it answers in text by default).
 
 ## Run
