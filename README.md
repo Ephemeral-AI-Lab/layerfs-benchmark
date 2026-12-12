@@ -29,6 +29,7 @@ unless a report says otherwise.
 | 3 | [fs-store-calls](#fs-store-calls) | Speed of calls on a project with no Sandbox or mount: `commit`, `branch` and `file` reads and writes, as history, Branch count and tree size grow. | [layerfs-project#222](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/222) | [branch-calls](fs-store-calls/branch-calls/), [file-reads](fs-store-calls/file-reads/), [file-writes](fs-store-calls/file-writes/), [history-reads](fs-store-calls/history-reads/) |
 | 4 | [fs-basic](#fs-basic) | Speed of standard filesystem benchmark tools through a mounted Workspace: small files (smallfile), metadata (mdtest) and file I/O (fio). | [layerfs-project#223](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/223) | [fio](fs-basic/fio/), [mdtest](fs-basic/mdtest/), [smallfile](fs-basic/smallfile/) |
 | 5 | [comparision](#comparision) | LayerFS against other agent filesystem tools on one machine, with the same inputs and arms side by side. | — | [deltabox](comparision/deltabox/) |
+| 6 | [baseline](#baseline) | External system baselines and bare-metal paper evaluation suites comparing LayerFS against DeltaBox Lite, Btrfs send/receive, NFSv4.2, warm rsync, full tar/TCP, Git, and native ext4 across readiness, builds, storage, concurrency, warm-build merge semantics, and crash/power-loss recovery. | [layerfs-project#365](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/365) | [crosshost](baseline/crosshost/), [deltabox-lite](baseline/deltabox-lite/), [fault-recovery](baseline/fault-recovery/), [storage-ablation](baseline/storage-ablation/), [warm-merge](baseline/warm-merge/) |
 
 ## fs-workspace-one-shot
 
@@ -93,6 +94,18 @@ unless a report says otherwise.
 | Benchmark | Group | Measures | What it measures | Latest run |
 | --- | --- | --- | --- | --- |
 | [deltabox](comparision/deltabox/) | workspace | storage, speed | LayerFS against deltabox-lite: bytes kept and per-call speed for agent-sized changes | 2026-12-07 · `27dcb85d` (speed) · 22 of 24 rows ran; 2 failed; all times are diagnostics · [report](result/2026-12-07/deltabox/27dcb85dc6fa45cb3c65396d2e6957bfa6ed4109/speed/report.md) |
+
+## baseline
+
+[baseline/](baseline/) · spec [layerfs-project#365](https://github.com/Ephemeral-AI-Lab/layerfs-project/issues/365)
+
+| Benchmark | Group | Measures | What it measures | Latest run |
+| --- | --- | --- | --- | --- |
+| [crosshost](baseline/crosshost/) | workspace | speed | Cross-host continuation 2D win/loss boundary (LayerFS-PG vs Btrfs send/receive, NFSv4.2, warm rsync, full tar/TCP) | none yet |
+| [deltabox-lite](baseline/deltabox-lite/) | workspace | speed, storage | LayerFS vs deltabox-lite v0.5.0 on bare-metal Linux (readiness, builds, storage, concurrency, RSS, rollback, warm-build semantics) | none yet |
+| [fault-recovery](baseline/fault-recovery/) | workspace | speed | Commit-boundary fault injection (F1-F4) and kernel dm-flakey power-loss recovery (F5) | none yet |
+| [storage-ablation](baseline/storage-ablation/) | storage | storage, speed | 5x100-commit storage breakdown and same-encoder delta ablation vs Btrfs and Git | none yet |
+| [warm-merge](baseline/warm-merge/) | workspace | speed | Warm-build correctness and incremental rebuild overhead after branch merge and cross-host handoff | none yet |
 <!-- index:end -->
 
 ## Layout
