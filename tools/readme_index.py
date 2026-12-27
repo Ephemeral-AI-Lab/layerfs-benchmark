@@ -57,7 +57,7 @@ def benchmarks(root):
     found = {}
     for readme in sorted(r for s in set_folders(root) for r in s.glob("*/README.md")):
         name = readme.parent.name
-        lines = readme.read_text().splitlines()
+        lines = readme.read_text(encoding="utf-8").splitlines()
         title = TITLE.match(lines[0]) if lines else None
         header = next((HEADER.match(line) for line in lines[1:4] if HEADER.match(line)), None)
         if not title or not header or title.group(1) != name:
@@ -82,7 +82,7 @@ def outcome(report):
     paragraph (row counts, execution outcomes, cleanup), so an INCOMPLETE
     cleanup is not read as failed rows.
     """
-    text = report.read_text()
+    text = report.read_text(encoding="utf-8")
     match = BOLD.search(text)
     if not match:
         raise IndexProblem(f"{report}: no bold outcome sentence")
@@ -120,7 +120,7 @@ def runs(root):
         date, name, sha = path.parts[1:4]
         campaign = path.parts[4] if len(path.parts) == 6 else None
         found.setdefault(name, []).append({
-            "date": date, "sha": sha, "campaign": campaign, "outcome": outcome(report), "path": path,
+            "date": date, "sha": sha, "campaign": campaign, "outcome": outcome(report), "path": path.as_posix(),
             "added": times.get(path.as_posix(), float("inf")) if times else 0,
         })
     for items in found.values():
@@ -151,7 +151,7 @@ def batches(root):
     found = []
     for folder in set_folders(root):
         readme = folder / "README.md"
-        text = readme.read_text()
+        text = readme.read_text(encoding="utf-8")
         lines = [line for line in text.splitlines() if line.strip()]
         title = SET_TITLE.match(lines[0]) if lines else None
         order = RUN_ORDER.match(lines[1]) if len(lines) > 1 else None
@@ -198,7 +198,7 @@ def runs_block(items):
 
 def replace(path, tag, body):
     """`path`'s text with its `tag` block replaced by `body`."""
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     begin, end = f"<!-- {tag}:begin -->", f"<!-- {tag}:end -->"
     if text.count(begin) != 1 or text.count(end) != 1:
         raise IndexProblem(f"{path}: needs exactly one {begin} … {end} block")
@@ -222,13 +222,14 @@ def main(argv=None):
     except IndexProblem as error:
         print(f"readme_index: {error}", file=sys.stderr)
         return 2
-    stale = [path for path, text in targets if path.read_text() != text]
+    stale = [path for path, text in targets if path.read_text(encoding="utf-8") != text]
     if args.check:
         for path in stale:
             print(f"stale: {path.relative_to(args.root)}")
         return 1 if stale else 0
     for path, text in targets:
-        path.write_text(text)
+        if path in stale:
+            path.write_text(text, encoding="utf-8", newline="\n")
     print(f"readme_index: {len(stale)} file(s) updated")
     return 0
 
