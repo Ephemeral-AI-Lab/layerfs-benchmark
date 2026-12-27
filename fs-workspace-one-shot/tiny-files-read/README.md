@@ -15,6 +15,10 @@ Run with:
 python3 fs-workspace-one-shot/tiny-files-read/src/run.py --env <env.json>
 ```
 
+The [Windows read-only adapter](WINDOWS.md) uses the same nine commands and
+fixture generator with native Windows NFS, direct NTFS and WSL2 ext4 arms.
+It records unavailable cases individually and leaves Commit unrun.
+
 ## Past runs
 
 <!-- runs:begin -->

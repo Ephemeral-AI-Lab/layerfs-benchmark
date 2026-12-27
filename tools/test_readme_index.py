@@ -56,6 +56,19 @@ class Index(unittest.TestCase):
         self.assertIn(f"result/2026-03-01/aa/{'4' * 40}/final/report.md", index)
         runs = (self.root / "fs-basic/aa/README.md").read_text()
         self.assertIn("| 2026-03-01 | `4444444444` (final) | Outcome: PASS on four machines |", runs)
+        self.assertIn(f"[report](../../result/2026-03-01/aa/{'4' * 40}/final/report.md)", runs)
+
+    def test_utf8_windows_preview_has_portable_links(self):
+        relative = f"result/2026-05-01/aa/{'6' * 40}/windows-nfs/report.md"
+        path = self.root / relative
+        path.parent.mkdir(parents=True)
+        path.write_text("# aa\n\n**没有跑。**\n", encoding="utf-8")
+        self.assertEqual(readme_index.main(["--root", str(self.root)]), 0)
+        for page, prefix in (("README.md", ""), ("fs-basic/aa/README.md", "../../")):
+            content = (self.root / page).read_bytes()
+            self.assertNotIn(b"\r\n", content)
+            self.assertIn("没有跑。", content.decode("utf-8"))
+            self.assertIn(f"[report]({prefix}{relative})", content.decode("utf-8"))
 
     def test_runs_of_one_date_are_ordered_by_the_commit_that_added_them(self):
         def git(*args, when=None):
