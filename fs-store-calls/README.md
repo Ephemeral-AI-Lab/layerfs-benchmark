@@ -13,3 +13,4 @@ Runs after fs-workspace-lifecycle and fs-storage, and before fs-basic.
 | [branch-calls](branch-calls/) | branch fork, get, publish, list and remove time as the number of Branches grows |
 | [file-reads](file-reads/) | file read, stat, list, glob and grep time without a Workspace |
 | [file-writes](file-writes/) | file write, edit, rm, mkdir, mv, cp and apply time, one Commit each |
+| [inherited-export](inherited-export/) | branch-qualified single-file export of an inherited commit as child depth grows |
